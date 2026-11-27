@@ -1,0 +1,2588 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Artwork &amp; UI Proofreader Studio v3 — Google Docs + Chrome Web App</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<style>
+  :root {
+    --bg: #f8fafc;
+    --panel: #ffffff;
+    --border: #e2e8f0;
+    --text: #0f172a;
+    --muted: #64748b;
+    --primary: #2563eb;
+    --primary-hover: #1d4ed8;
+    --high-bg: #fef2f2; --high-bd: #fecaca; --high-tx: #991b1b;
+    --med-bg: #fffbeb;  --med-bd: #fde68a;  --med-tx: #92400e;
+    --low-bg: #f0fdf4;  --low-bd: #bbf7d0;  --low-tx: #166534;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+  }
+  header {
+    background: #0f172a;
+    color: #fff;
+    padding: 14px 26px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.18);
+  }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 17.5px; }
+  .brand .badge {
+    background: #1e293b; color: #38bdf8; border: 1px solid #334155;
+    font-size: 11px; padding: 3px 9px; border-radius: 999px; font-weight: 600;
+  }
+  .settings-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 12.5px; }
+  .settings-bar input[type="password"], .settings-bar input[type="text"], .settings-bar select {
+    background: #1e293b; color: #f8fafc; border: 1px solid #475569;
+    border-radius: 6px; padding: 6px 10px; font-size: 12.5px;
+  }
+  .key-link { color: #93c5fd; text-decoration: none; font-size: 12px; font-weight: 600; }
+  .key-link:hover { text-decoration: underline; }
+  nav.tabs {
+    background: var(--panel); border-bottom: 1px solid var(--border);
+    padding: 0 26px; display: flex; gap: 6px; overflow-x: auto;
+  }
+  nav.tabs button {
+    background: none; border: none; border-bottom: 3px solid transparent;
+    padding: 13px 16px; font-size: 13.5px; font-weight: 600; color: var(--muted);
+    cursor: pointer; transition: all .15s; white-space: nowrap;
+  }
+  nav.tabs button:hover { color: var(--text); }
+  nav.tabs button.active { color: var(--primary); border-bottom-color: var(--primary); }
+
+  main { max-width: 1360px; margin: 22px auto; padding: 0 22px 64px; }
+  .tab-pane { display: none; }
+  .tab-pane.active { display: block; }
+  .card {
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: 12px; padding: 22px; margin-bottom: 20px;
+    box-shadow: 0 1px 3px rgba(15,23,42,0.04);
+  }
+  h2 { margin: 0 0 6px; font-size: 18px; }
+  p.sub { margin: 0 0 16px; color: var(--muted); font-size: 13.5px; }
+
+  .drop-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(255px, 1fr)); gap: 14px;
+  }
+  .dropzone {
+    border: 2px dashed #cbd5e1; border-radius: 10px; padding: 18px 14px;
+    text-align: center; background: #f8fafc; cursor: pointer; transition: all .15s;
+    display: flex; flex-direction: column; justify-content: center; min-height: 134px;
+  }
+  .dropzone:hover, .dropzone.dragover { border-color: var(--primary); background: #eff6ff; }
+  .dropzone.has-file { border-style: solid; border-color: #3b82f6; background: #eff6ff; }
+  .dz-req { color: #dc2626; font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
+  .dz-opt { color: var(--muted); font-size: 10.5px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
+  .dz-title { font-weight: 600; font-size: 14px; margin: 4px 0 3px; }
+  .dz-hint { font-size: 12px; color: var(--muted); }
+  .file-chip {
+    margin-top: 8px; display: inline-flex; align-items: center; gap: 6px;
+    background: #dbeafe; color: #1e3a8a; padding: 4px 10px; border-radius: 6px;
+    font-size: 12px; font-weight: 600; word-break: break-all; justify-content: center;
+  }
+  .file-chip button {
+    background: none; border: none; color: #1e3a8a; font-weight: 700; cursor: pointer; font-size: 14px; padding: 0 2px;
+  }
+
+  .btn {
+    background: var(--primary); color: #fff; border: none; border-radius: 8px;
+    padding: 10px 18px; font-size: 13.5px; font-weight: 600; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 8px; text-decoration: none;
+  }
+  .btn:hover { background: var(--primary-hover); }
+  .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+  .btn.secondary { background: #f1f5f9; color: #0f172a; border: 1px solid #cbd5e1; }
+  .btn.secondary:hover { background: #e2e8f0; }
+  .btn.demo { background: #eef2ff; color: #3730a3; border: 1px solid #c7d2fe; }
+  .btn.demo:hover { background: #e0e7ff; }
+  .loc-btn {
+    background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; border-radius: 6px;
+    padding: 4px 9px; font-size: 11.5px; font-weight: 600; cursor: pointer; white-space: nowrap;
+  }
+  .loc-btn:hover { background: #dbeafe; }
+
+  .actions-row { margin-top: 18px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .console {
+    background: #0f172a; color: #e2e8f0; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12px; padding: 14px 16px; border-radius: 8px; max-height: 210px;
+    overflow-y: auto; white-space: pre-wrap; margin-top: 14px; display: none;
+  }
+
+  .kpi-row {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(155px, 1fr)); gap: 12px; margin-bottom: 18px;
+  }
+  .kpi { padding: 14px 16px; border-radius: 10px; border: 1px solid var(--border); background: #fff; }
+  .kpi .num { font-size: 25px; font-weight: 700; line-height: 1.1; }
+  .kpi .lbl { font-size: 12px; color: var(--muted); margin-top: 4px; font-weight: 600; }
+  .kpi.high { background: var(--high-bg); border-color: var(--high-bd); color: var(--high-tx); }
+  .kpi.med  { background: var(--med-bg);  border-color: var(--med-bd);  color: var(--med-tx); }
+  .kpi.low  { background: var(--low-bg);  border-color: var(--low-bd);  color: var(--low-tx); }
+
+  /* Visual Bounding Box Viewer */
+  .viewer-header {
+    display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; margin-bottom: 12px;
+  }
+  .page-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+  .ptab {
+    border: 1px solid #cbd5e1; background: #f8fafc; border-radius: 8px;
+    padding: 6px 12px; font-size: 12.5px; font-weight: 600; cursor: pointer; color: #334155;
+  }
+  .ptab.active { background: #0f172a; color: #fff; border-color: #0f172a; }
+  .stage-layout {
+    display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: 16px; align-items: start;
+  }
+  @media (max-width: 980px) { .stage-layout { grid-template-columns: 1fr; } }
+  .canvas-scroll {
+    overflow: auto; max-height: 82vh; border: 1px solid #cbd5e1; border-radius: 10px;
+    background: #0f172a; padding: 18px; text-align: center;
+  }
+  .page-stage {
+    position: relative; display: inline-block; line-height: 0;
+    box-shadow: 0 8px 28px rgba(0,0,0,0.45);
+  }
+  .page-stage img { display: block; max-width: 100%; height: auto; user-select: none; }
+  .bbox {
+    position: absolute; border: 2px solid #ef4444; background: rgba(239,68,68,0.14);
+    cursor: pointer; border-radius: 3px; transition: all .15s; z-index: 6;
+  }
+  .bbox.medium { border-color: #d97706; background: rgba(245,158,11,0.15); }
+  .bbox.low { border-color: #2563eb; background: rgba(37,99,235,0.13); }
+  .bbox:hover, .bbox.selected {
+    z-index: 25;
+    box-shadow: 0 0 0 3px rgba(255,255,255,0.95), 0 0 0 6px #2563eb;
+    background: rgba(37,99,235,0.22);
+  }
+  @keyframes pulseRing {
+    0% { transform: scale(1); }
+    50% { transform: scale(1.04); }
+    100% { transform: scale(1); }
+  }
+  .bbox.selected { animation: pulseRing 0.45s ease-in-out 2; }
+  .bbox-pin {
+    position: absolute; top: -19px; left: -2px; background: #dc2626; color: #fff;
+    font-size: 10.5px; font-weight: 700; line-height: 1.2; padding: 2px 5px;
+    border-radius: 4px; white-space: nowrap; box-shadow: 0 1px 3px rgba(0,0,0,0.35);
+  }
+  .bbox.medium .bbox-pin { background: #d97706; }
+  .bbox.low .bbox-pin { background: #2563eb; }
+  .zbox {
+    position: absolute; border: 1.5px dashed #6366f1; background: rgba(99,102,241,0.08);
+    pointer-events: none; border-radius: 3px; z-index: 2;
+  }
+  .zbox span {
+    position: absolute; bottom: 1px; right: 2px; background: rgba(79,70,229,0.88);
+    color: #fff; font-size: 9.5px; padding: 1px 4px; border-radius: 3px; line-height: 1.2;
+  }
+  .insp-panel {
+    border: 1px solid var(--border); border-radius: 10px; padding: 15px;
+    background: #f8fafc; font-size: 12.5px; position: sticky; top: 74px;
+  }
+
+  .filter-bar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 14px; }
+  .pill-btn {
+    border: 1px solid var(--border); background: #fff; border-radius: 999px;
+    padding: 5px 12px; font-size: 12.5px; font-weight: 600; cursor: pointer; color: var(--muted);
+  }
+  .pill-btn.active { background: #1e293b; color: #fff; border-color: #1e293b; }
+
+  table { width: 100%; border-collapse: collapse; margin-bottom: 22px; font-size: 13px; }
+  th, td { border: 1px solid var(--border); padding: 9px 10px; text-align: left; vertical-align: top; }
+  th { background: #f8fafc; font-weight: 600; color: #334155; }
+  tr.sev-high td { background: var(--high-bg); }
+  tr.sev-medium td { background: var(--med-bg); }
+  tr.flash-row td { outline: 2px solid #2563eb; background: #dbeafe !important; transition: background .3s; }
+  .sev-tag {
+    display: inline-block; padding: 2px 7px; border-radius: 4px; font-size: 11px;
+    font-weight: 700; text-transform: uppercase;
+  }
+  .sev-tag.high { background: #fecaca; color: #991b1b; }
+  .sev-tag.medium { background: #fde68a; color: #92400e; }
+  .sev-tag.low { background: #bbf7d0; color: #166534; }
+
+  .zoom-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(295px, 1fr)); gap: 14px; }
+  .zoom-card { border: 1px solid var(--border); border-radius: 10px; padding: 12px; background: #f8fafc; font-size: 12.5px; }
+  .zoom-card img {
+    width: 100%; max-height: 170px; object-fit: contain; background: #fff;
+    border: 1px solid var(--border); border-radius: 6px; margin: 8px 0; cursor: zoom-in;
+  }
+
+  .rule-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(310px, 1fr)); gap: 16px; }
+  textarea.rules-box {
+    width: 100%; min-height: 220px; font-family: ui-monospace, monospace; font-size: 12.5px;
+    padding: 10px; border: 1px solid #cbd5e1; border-radius: 8px; resize: vertical;
+  }
+  input.text-input {
+    padding: 9px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px; width: 290px;
+  }
+
+  .gdoc-box {
+    margin-top: 10px; padding-top: 10px; border-top: 1px dashed #cbd5e1;
+    display: flex; flex-direction: column; gap: 6px; text-align: left;
+  }
+  .gdoc-row { display: flex; gap: 6px; align-items: center; }
+  .gdoc-row input[type="url"] {
+    flex: 1; min-width: 0; padding: 6px 9px; font-size: 12px;
+    border: 1px solid #cbd5e1; border-radius: 6px; background: #fff; color: var(--text);
+  }
+  .gdoc-btn {
+    background: #0f172a; color: #fff; border: none; border-radius: 6px;
+    padding: 6px 10px; font-size: 11.5px; font-weight: 600; cursor: pointer; white-space: nowrap;
+  }
+  .gdoc-btn:hover { background: #1e293b; }
+  .gdoc-btn.ghost {
+    background: #fff; color: #334155; border: 1px solid #cbd5e1;
+  }
+  .gdoc-btn.ghost:hover { background: #f1f5f9; }
+  .gdoc-meta {
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 11px; color: var(--muted); gap: 6px; flex-wrap: wrap;
+  }
+  .modal-backdrop {
+    display: none; position: fixed; inset: 0; background: rgba(15,23,42,0.72);
+    z-index: 950; align-items: center; justify-content: center; padding: 20px;
+  }
+  .modal-card {
+    background: #fff; border-radius: 12px; max-width: 780px; width: 100%;
+    padding: 22px; box-shadow: 0 16px 40px rgba(0,0,0,0.3); max-height: 90vh;
+    display: flex; flex-direction: column; gap: 12px;
+  }
+  .rich-paste-zone {
+    border: 1px solid #cbd5e1; border-radius: 8px; padding: 12px;
+    min-height: 180px; max-height: 320px; overflow-y: auto; background: #f8fafc;
+    font-size: 13px; line-height: 1.45; outline: none;
+  }
+  .rich-paste-zone:focus { border-color: var(--primary); background: #fff; }
+
+  #lightbox {
+    display: none; position: fixed; inset: 0; background: rgba(15,23,42,0.86);
+    z-index: 999; align-items: center; justify-content: center; padding: 24px;
+  }
+  #lightbox img { max-width: 94vw; max-height: 90vh; background: #fff; border-radius: 8px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <span>Artwork &amp; UI Proofreader Studio</span>
+    <span class="badge">Zero-Install Chrome Web App · v3 (Google Docs Sync)</span>
+  </div>
+  <div class="settings-bar">
+    <a class="key-link" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Get API Key &nearr;</a>
+    <input type="password" id="apiKeyInput" placeholder="Paste Gemini API Key here" style="width:225px" oninput="persistKey()">
+    <button class="btn secondary" style="padding:5px 9px;font-size:11.5px" onclick="toggleKeyVis()">Show</button>
+    <select id="modelSelect" onchange="localStorage.setItem('ap_model', this.value)">
+      <option value="gemini-2.5-flash">gemini-2.5-flash (Fast &amp; Accurate)</option>
+      <option value="gemini-2.5-pro">gemini-2.5-pro (Deep Reasoning)</option>
+    </select>
+  </div>
+</header>
+
+<nav class="tabs">
+  <button class="active" onclick="switchTab('audit', this)">1. Audit Artwork &amp; UI</button>
+  <button onclick="switchTab('learn', this)">2. Train System (Approved Pairs)</button>
+  <button onclick="switchTab('library', this)">3. Learned Knowledge Base (<span id="ruleCountBadge">0</span>)</button>
+  <button onclick="switchTab('history', this)">4. Saved Reports &amp; Cache</button>
+</nav>
+
+<main>
+  <!-- TAB 1: AUDIT -->
+  <section id="tab-audit" class="tab-pane active">
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:12px;">
+        <div>
+          <h2>Upload Design-Ready Artwork &amp; Reference Files</h2>
+          <p class="sub">Runs 100% locally in Google Chrome. Reads full visual designs, vector-zooms tiny/outlined text (&lt;7pt or visually dense) at 5&times;, checks manuals &amp; UI sheets, and plots 2D bounding-box overlays.</p>
+        </div>
+        <button class="btn demo" onclick="loadBuiltInDemoSuite()">Load Built-In Sample Artwork + Manual + UI</button>
+      </div>
+
+      <div class="drop-grid">
+        <div class="dropzone" data-slot="artwork">
+          <div class="dz-req">Required</div>
+          <div class="dz-title">Design-Ready Artwork</div>
+          <div class="dz-hint">Drop PDF, PNG, JPG, or WEBP here</div>
+          <input type="file" hidden accept=".pdf,.png,.jpg,.jpeg,.webp">
+          <div class="slot-chip"></div>
+        </div>
+
+        <div class="dropzone" data-slot="ref">
+          <div class="dz-opt">Optional · Redline Diff</div>
+          <div class="dz-title">Approved Reference Artwork</div>
+          <div class="dz-hint">Compare against previous approved artwork</div>
+          <input type="file" hidden accept=".pdf,.png,.jpg,.jpeg,.webp">
+          <div class="slot-chip"></div>
+        </div>
+
+        <div class="dropzone" data-slot="manual">
+          <div class="dz-opt">Optional · Base Content Validation</div>
+          <div class="dz-title">User Manual / Smart Guide</div>
+          <div class="dz-hint">Drop PDF/Image/TXT <strong>OR</strong> link Google Doc below</div>
+          <input type="file" hidden accept=".pdf,.png,.jpg,.jpeg,.webp,.txt,.md,.html">
+          <div class="slot-chip"></div>
+          <div class="gdoc-box" onclick="event.stopPropagation()">
+            <div class="gdoc-row">
+              <input type="url" id="gdocUrl_manual" placeholder="Paste Google Doc link (Share or /pub URL)...">
+              <button type="button" class="gdoc-btn" onclick="fetchGoogleDocSlot('manual')">Load Doc</button>
+            </div>
+            <div class="gdoc-meta">
+              <label title="Uses public CORS proxy when Chrome blocks direct file:// fetch on shared links" style="cursor:pointer;">
+                <input type="checkbox" id="gdocRelay_manual" checked> Auto-CORS relay
+              </label>
+              <button type="button" class="gdoc-btn ghost" style="padding:3px 8px;font-size:11px" onclick="openDocModal('manual')">Paste / View Text</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="dropzone" data-slot="ui">
+          <div class="dz-opt">Optional · UI Verification</div>
+          <div class="dz-title">UI Spec Sheet / Screens</div>
+          <div class="dz-hint">Detect UI function, icon, or label changes</div>
+          <input type="file" hidden accept=".pdf,.png,.jpg,.jpeg,.webp">
+          <div class="slot-chip"></div>
+        </div>
+      </div>
+
+      <div class="actions-row">
+        <button id="runAuditBtn" class="btn" onclick="startAudit()">Run Full Design, Manual &amp; UI Audit</button>
+        <span id="auditStatusText" style="font-size:13px;color:var(--muted)"></span>
+      </div>
+      <div id="auditConsole" class="console"></div>
+    </div>
+
+    <div id="auditResultsArea" style="display:none;">
+      <div class="kpi-row" id="kpiRow"></div>
+
+      <div class="card" id="visualOverlayCard" style="display:none;">
+        <div class="viewer-header">
+          <div>
+            <h2>Visual Page &amp; Bounding-Box Inspector</h2>
+            <p class="sub" style="margin:0;">Click any numbered pin on the artwork/UI page to inspect, or click <strong>Locate</strong> in any table row below.</p>
+          </div>
+          <div style="display:flex;gap:14px;align-items:center;font-size:13px;flex-wrap:wrap;">
+            <label style="cursor:pointer;"><input type="checkbox" id="chkShowIssues" checked onchange="renderOverlayStage()"> Issue Overlays</label>
+            <label style="cursor:pointer;"><input type="checkbox" id="chkShowZooms" checked onchange="renderOverlayStage()"> Auto-Zoom Regions</label>
+            <select id="stageScaleSelect" onchange="applyStageScale()" style="padding:5px 9px;border-radius:6px;border:1px solid #cbd5e1;font-size:12.5px;">
+              <option value="100%">Fit Width</option>
+              <option value="950px">Medium (950px)</option>
+              <option value="1380px">Large (1380px)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="page-tabs" id="overlayPageTabs"></div>
+
+        <div class="stage-layout">
+          <div class="canvas-scroll">
+            <div class="page-stage" id="overlayPageStage"></div>
+          </div>
+          <div class="insp-panel" id="overlayInspector">
+            <strong>Selected Bounding-Box Inspector</strong>
+            <p style="color:var(--muted);margin:8px 0 0;">Click any highlighted box (<code>#1</code>, <code>#2</code>, ...) on the page preview to view its exact quote, severity, and suggested fix.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:14px;">
+          <h2 id="resTitle" style="margin:0;">Audit Findings</h2>
+          <div style="display:flex;gap:8px;">
+            <button class="btn secondary" onclick="exportStandaloneHtmlReport()">Download Annotated HTML Report</button>
+            <button class="btn secondary" onclick="exportJsonReport()">Download JSON</button>
+          </div>
+        </div>
+
+        <div class="filter-bar">
+          <span style="font-size:12.5px;font-weight:600;color:var(--muted);">Filter Severity (Tables &amp; Overlays):</span>
+          <button class="pill-btn active" onclick="setSevFilter('all', this)">All</button>
+          <button class="pill-btn" onclick="setSevFilter('high', this)">High</button>
+          <button class="pill-btn" onclick="setSevFilter('medium', this)">Medium</button>
+          <button class="pill-btn" onclick="setSevFilter('low', this)">Low</button>
+        </div>
+
+        <div id="tablesContainer"></div>
+      </div>
+
+      <div class="card" id="zoomSectionCard" style="display:none;">
+        <h2>Auto-Zoomed Design &amp; UI Sections (<span id="zoomCount">0</span>)</h2>
+        <p class="sub">Click any 5&times; zoomed region to enlarge and verify the exact small/outlined text read from the design.</p>
+        <div class="zoom-grid" id="zoomGrid"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 2: LEARN -->
+  <section id="tab-learn" class="tab-pane">
+    <div class="card">
+      <h2>Train System on Approved Document Pairs</h2>
+      <p class="sub">Upload an official User Manual / Smart Guide and its already-approved Design-Ready Artwork. Extracts house terminology, unit conventions, and valid smart-guide condensation rules directly into Chrome storage.</p>
+
+      <div style="margin-bottom:16px;">
+        <label style="font-size:13px;font-weight:600;display:block;margin-bottom:6px;">Product / Document Series Name</label>
+        <input type="text" id="pairNameInput" class="text-input" placeholder="e.g., Smart Kettle Pro v2">
+      </div>
+
+      <div class="drop-grid" style="max-width:720px;">
+        <div class="dropzone" data-slot="learn_manual">
+          <div class="dz-req">Required</div>
+          <div class="dz-title">Source User Manual / Smart Guide</div>
+          <div class="dz-hint">Drop PDF/Image/TXT <strong>OR</strong> link Google Doc below</div>
+          <input type="file" hidden accept=".pdf,.png,.jpg,.jpeg,.webp,.txt,.md,.html">
+          <div class="slot-chip"></div>
+          <div class="gdoc-box" onclick="event.stopPropagation()">
+            <div class="gdoc-row">
+              <input type="url" id="gdocUrl_learn_manual" placeholder="Paste Google Doc link...">
+              <button type="button" class="gdoc-btn" onclick="fetchGoogleDocSlot('learn_manual')">Load Doc</button>
+            </div>
+            <div class="gdoc-meta">
+              <label style="cursor:pointer;">
+                <input type="checkbox" id="gdocRelay_learn_manual" checked> Auto-CORS relay
+              </label>
+              <button type="button" class="gdoc-btn ghost" style="padding:3px 8px;font-size:11px" onclick="openDocModal('learn_manual')">Paste / View Text</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="dropzone" data-slot="learn_approved">
+          <div class="dz-req">Required</div>
+          <div class="dz-title">Approved Design-Ready Artwork</div>
+          <div class="dz-hint">Drop approved artwork PDF or image here</div>
+          <input type="file" hidden accept=".pdf,.png,.jpg,.jpeg,.webp">
+          <div class="slot-chip"></div>
+        </div>
+      </div>
+
+      <div class="actions-row">
+        <button id="runLearnBtn" class="btn" onclick="startLearn()">Extract &amp; Save House Rules</button>
+        <span id="learnStatusText" style="font-size:13px;color:var(--muted)"></span>
+      </div>
+      <div id="learnConsole" class="console"></div>
+    </div>
+  </section>
+
+  <!-- TAB 3: LIBRARY -->
+  <section id="tab-library" class="tab-pane">
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:10px;">
+        <div>
+          <h2>Learned Domain Knowledge Base</h2>
+          <p class="sub" style="margin-bottom:0;">Saved automatically in Google Chrome. You can also edit rules below or export/import a JSON rulebook file to share with teammates.</p>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn secondary" onclick="exportLibraryJson()">Export Rules JSON</button>
+          <button class="btn secondary" onclick="document.getElementById('importLibInput').click()">Import Rules JSON</button>
+          <input type="file" id="importLibInput" hidden accept=".json" onchange="importLibraryJson(this)">
+          <button class="btn" onclick="saveLibraryFromBoxes()">Save Rules</button>
+        </div>
+      </div>
+
+      <div class="rule-grid" style="margin-top:16px;">
+        <div>
+          <label style="font-weight:600;font-size:13.5px;display:block;margin-bottom:6px;">Approved Glossary &amp; Unit Rules</label>
+          <textarea id="libGlossary" class="rules-box" placeholder="e.g., Always write Wi-Fi with a hyphen&#10;Format degrees as °C with no space"></textarea>
+        </div>
+        <div>
+          <label style="font-weight:600;font-size:13.5px;display:block;margin-bottom:6px;">Smart-Guide Condensation Rules</label>
+          <textarea id="libCondensation" class="rules-box" placeholder="e.g., Extended troubleshooting tables in the manual may be omitted on quick-start artwork"></textarea>
+        </div>
+        <div>
+          <label style="font-weight:600;font-size:13.5px;display:block;margin-bottom:6px;">Critical Invariants (Never Alter/Omit)</label>
+          <textarea id="libInvariants" class="rules-box" placeholder="e.g., Electrical ratings (V/Hz/W) and hold durations must match the manual verbatim"></textarea>
+        </div>
+      </div>
+
+      <div style="margin-top:20px;">
+        <h3 style="font-size:15px;margin-bottom:8px;">Trained Document Pairs (<span id="trainedCount">0</span>)</h3>
+        <div id="trainedPairsList" style="font-size:13px;color:var(--muted);">None yet.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 4: HISTORY & CACHE -->
+  <section id="tab-history" class="tab-pane">
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:12px;">
+        <div>
+          <h2>Saved Browser Reports &amp; Vision Cache</h2>
+          <p class="sub" style="margin-bottom:0;">Completed audits and zoomed OCR responses are cached in Chrome IndexedDB so re-auditing pages costs zero API calls.</p>
+        </div>
+        <div style="display:flex;gap:8px;">
+          <button class="btn secondary" onclick="clearVisionCache()">Clear Vision Cache (<span id="cacheCountSpan">0</span>)</button>
+          <button class="btn secondary" onclick="clearReportHistory()">Clear Report History</button>
+        </div>
+      </div>
+      <div id="savedReportsBox">Loading...</div>
+    </div>
+  </section>
+</main>
+
+<div id="docModal" class="modal-backdrop" onclick="if(event.target===this)closeDocModal()">
+  <div class="modal-card">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;">
+      <h2 style="margin:0;font-size:17px;">Google Doc Base Content — Import / Inspect</h2>
+      <button class="btn secondary" style="padding:4px 10px;font-size:12px" onclick="closeDocModal()">&times; Close</button>
+    </div>
+    <div id="docModalNotice" style="font-size:12.5px;color:#334155;background:#eff6ff;border:1px solid #bfdbfe;padding:10px 12px;border-radius:8px;">
+      <strong>Works with both Shared &amp; Restricted Company Google Docs:</strong>
+      <ul style="margin:5px 0 0 18px;padding:0;">
+        <li><strong>Shared Link:</strong> Set Google Doc sharing to <em>"Anyone with the link &rarr; Viewer"</em> (or <em>File &rarr; Share &rarr; Publish to web</em>) and click <strong>Load Doc</strong>.</li>
+        <li><strong>Restricted / Private Doc:</strong> Open your Google Doc, press <code>Ctrl+A</code> then <code>Ctrl+C</code>, and paste (<code>Ctrl+V</code>) into the box below—tables, headings, and lists are preserved automatically!</li>
+      </ul>
+      <div id="docDirectExportRow" style="margin-top:8px;display:none;">
+        <a id="docDirectExportLink" class="btn secondary" style="padding:4px 10px;font-size:12px;" target="_blank" rel="noopener" href="#">Download .txt from Logged-In Chrome Session &nearr;</a>
+      </div>
+    </div>
+
+    <div style="display:flex;gap:8px;align-items:center;">
+      <label style="font-size:12.5px;font-weight:600;">Document Label:</label>
+      <input type="text" id="docModalTitle" class="text-input" style="flex:1;padding:6px 10px;font-size:13px;" placeholder="e.g., Smart Guide Master Copy (Google Doc)">
+    </div>
+
+    <div>
+      <label style="font-size:12px;font-weight:600;color:var(--muted);display:block;margin-bottom:4px;">
+        Quick Rich-Paste Box (Paste directly from Google Docs here to auto-convert tables &amp; headings):
+      </label>
+      <div id="docRichPaste" class="rich-paste-zone" contenteditable="true" onpaste="handleRichDocPaste(event)" placeholder="Paste from Google Docs here..."></div>
+    </div>
+
+    <div>
+      <label style="font-size:12px;font-weight:600;color:var(--muted);display:block;margin-bottom:4px;">
+        Extracted Structured Content (Used as Ground-Truth Base for Artwork Validation):
+      </label>
+      <textarea id="docPlainPreview" class="rules-box" style="min-height:160px;" placeholder="Structured text and Markdown tables will appear here..."></textarea>
+    </div>
+
+    <div style="display:flex;justify-content:flex-end;gap:10px;">
+      <button class="btn secondary" onclick="closeDocModal()">Cancel</button>
+      <button class="btn" onclick="saveDocModalToSlot()">Use This Content as Base Document</button>
+    </div>
+  </div>
+</div>
+
+<div id="lightbox" onclick="this.style.display='none'">
+  <img id="lightboxImg" src="" alt="Enlarged crop">
+</div>
+
+<script>
+// =====================================================================
+// 0. PDF.js Worker Initialization (Works cleanly on Chrome file:// URLs)
+// =====================================================================
+const PDFJS_CDN_WORKER = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+if (window.pdfjsLib) {
+  try {
+    const blob = new Blob([`importScripts("${PDFJS_CDN_WORKER}");`], { type: "application/javascript" });
+    window.pdfjsLib.GlobalWorkerOptions.workerSrc = URL.createObjectURL(blob);
+  } catch (_) {
+    window.pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS_CDN_WORKER;
+  }
+}
+
+const MIN_FONT_PT = 7.0;
+const MAX_CROP_PX = 2400;
+const MAX_PREVIEW_PX = 1450;
+
+const fileSlots = {};
+const textSlots = {}; // Stores structured Google Doc / text content per slot
+let activeDocModalSlot = "manual";
+
+function parseGoogleDocUrl(rawUrl) {
+  const u = String(rawUrl || "").trim();
+  if (!u) return null;
+  // Published to web URL: /document/d/e/2PACX-.../pub
+  const pubMatch = u.match(/docs\.google\.com\/document\/d\/e\/([a-zA-Z0-9_-]+)/i);
+  if (pubMatch) {
+    const pubBase = `https://docs.google.com/document/d/e/${pubMatch[1]}/pub`;
+    return { kind: "pub", id: pubMatch[1], htmlUrl: `${pubBase}?embedded=true`, txtUrl: null, rawUrl: u };
+  }
+  // Standard edit/share URL: /document/d/{DOC_ID}/...
+  const docMatch = u.match(/docs\.google\.com\/document\/d\/([a-zA-Z0-9_-]+)/i);
+  if (docMatch) {
+    const docId = docMatch[1];
+    const tabMatch = u.match(/[?&]tab=([a-zA-Z0-9._-]+)/);
+    const tabParam = tabMatch ? `&tab=${encodeURIComponent(tabMatch[1])}` : "";
+    return {
+      kind: "doc",
+      id: docId,
+      htmlUrl: `https://docs.google.com/document/d/${docId}/export?format=html${tabParam}`,
+      txtUrl: `https://docs.google.com/document/d/${docId}/export?format=txt${tabParam}`,
+      rawUrl: u
+    };
+  }
+  return null;
+}
+
+function htmlDomToStructuredText(htmlString) {
+  const parser = new DOMParser();
+  const doc = parser.parseFromString(htmlString, "text/html");
+  const pageTitle = (doc.querySelector("title")?.textContent || "").replace(/\s*-\s*Google Docs\s*$/i, "").trim();
+
+  // Detect Google Sign-In wall (private document)
+  if (
+    doc.querySelector('input[type="email"]') ||
+    /accounts\.google\.com|Sign in - Google Accounts/i.test(htmlString.slice(0, 4000))
+  ) {
+    const err = new Error("PRIVATE_DOC_AUTH_REQUIRED");
+    err.isPrivateDoc = true;
+    throw err;
+  }
+
+  doc.querySelectorAll("script, style, meta, link, noscript, svg").forEach(el => el.remove());
+
+  const lines = [];
+  function walk(node) {
+    if (!node) return;
+    if (node.nodeType === Node.TEXT_NODE) return;
+    if (node.nodeType !== Node.ELEMENT_NODE) return;
+
+    const tag = node.tagName.toLowerCase();
+    if (tag === "table") {
+      const rows = Array.from(node.querySelectorAll(":scope > tbody > tr, :scope > thead > tr, :scope > tr"));
+      rows.forEach((tr, rIdx) => {
+        const cells = Array.from(tr.querySelectorAll(":scope > th, :scope > td")).map(td =>
+          td.innerText.replace(/\s+/g, " ").trim()
+        );
+        if (cells.some(Boolean)) {
+          lines.push("| " + cells.join(" | ") + " |");
+          if (rIdx === 0) lines.push("| " + cells.map(() => "---").join(" | ") + " |");
+        }
+      });
+      lines.push("");
+      return;
+    }
+    if (/^h[1-6]$/.test(tag)) {
+      const lvl = Number(tag[1]);
+      const t = node.innerText.replace(/\s+/g, " ").trim();
+      if (t) lines.push(`${"#".repeat(lvl)} ${t}`);
+      return;
+    }
+    if (tag === "li") {
+      const t = node.innerText.replace(/\s+/g, " ").trim();
+      if (t) lines.push(`• ${t}`);
+      return;
+    }
+    if (tag === "p" || tag === "div") {
+      // If container has nested tables/lists/headings, recurse into children instead of flattening
+      if (node.querySelector("table, ul, ol, h1, h2, h3, h4, p")) {
+        Array.from(node.childNodes).forEach(walk);
+        return;
+      }
+      const t = node.innerText.replace(/\s+/g, " ").trim();
+      if (t) lines.push(t);
+      return;
+    }
+    Array.from(node.childNodes).forEach(walk);
+  }
+
+  walk(doc.body || doc.documentElement);
+  const cleaned = lines
+    .map(l => l.trimEnd())
+    .filter((l, i, arr) => !(l === "" && arr[i - 1] === ""))
+    .join("\n")
+    .trim();
+
+  return { title: pageTitle, text: cleaned || (doc.body?.innerText || "").trim() };
+}
+
+async function fetchUrlWithOptionalRelay(targetUrl, allowRelay) {
+  const attempts = [{ label: "direct", url: targetUrl }];
+  if (allowRelay) {
+    attempts.push({ label: "corsproxy", url: `https://corsproxy.io/?url=${encodeURIComponent(targetUrl)}` });
+    attempts.push({ label: "allorigins", url: `https://api.allorigins.win/raw?url=${encodeURIComponent(targetUrl)}` });
+  }
+  let lastErr = null;
+  for (const att of attempts) {
+    try {
+      const resp = await fetch(att.url, { credentials: "omit" });
+      if (resp.status === 401 || resp.status === 403) {
+        const e = new Error("PRIVATE_DOC_AUTH_REQUIRED");
+        e.isPrivateDoc = true;
+        throw e;
+      }
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+      const txt = await resp.text();
+      if (txt && txt.trim().length > 10) return txt;
+    } catch (err) {
+      if (err.isPrivateDoc) throw err;
+      lastErr = err;
+    }
+  }
+  throw lastErr || new Error("Blocked by browser CORS or network policy.");
+}
+
+async function fetchGoogleDocSlot(slot) {
+  const inp = document.getElementById(`gdocUrl_${slot}`);
+  const allowRelay = document.getElementById(`gdocRelay_${slot}`)?.checked ?? true;
+  const parsed = parseGoogleDocUrl(inp?.value);
+  if (!parsed) {
+    alert("Please paste a valid Google Docs link (e.g., https://docs.google.com/document/d/.../edit or a /pub link).");
+    return;
+  }
+
+  const dz = document.querySelector(`.dropzone[data-slot="${slot}"]`);
+  const chipHolder = dz.querySelector(".slot-chip");
+  chipHolder.innerHTML = `<span class="file-chip">Fetching Google Doc...</span>`;
+
+  try {
+    let structured = "";
+    let docTitle = `Google Doc (${parsed.id.slice(0, 8)}...)`;
+
+    // Prefer HTML export first so specification tables & headings stay intact!
+    try {
+      const rawHtml = await fetchUrlWithOptionalRelay(parsed.htmlUrl, allowRelay);
+      const res = htmlDomToStructuredText(rawHtml);
+      structured = res.text;
+      if (res.title) docTitle = res.title;
+    } catch (htmlErr) {
+      if (htmlErr.isPrivateDoc) throw htmlErr;
+      if (parsed.txtUrl) {
+        const rawTxt = await fetchUrlWithOptionalRelay(parsed.txtUrl, allowRelay);
+        if (/accounts\.google\.com|<!DOCTYPE html>/i.test(rawTxt.slice(0, 800))) {
+          const e = new Error("PRIVATE_DOC_AUTH_REQUIRED");
+          e.isPrivateDoc = true;
+          throw e;
+        }
+        structured = rawTxt.replace(/\r\n/g, "\n").trim();
+      } else {
+        throw htmlErr;
+      }
+    }
+
+    if (!structured || structured.length < 5) {
+      throw new Error("Document appears empty or inaccessible.");
+    }
+
+    assignTextSlot(slot, {
+      title: docTitle,
+      url: parsed.rawUrl,
+      text: structured
+    });
+  } catch (err) {
+    chipHolder.innerHTML = "";
+    openDocModal(slot, parsed, err.isPrivateDoc
+      ? "This Google Doc is restricted/private (requires sign-in). Either set sharing to 'Anyone with the link -> Viewer', download the .txt via your logged-in Chrome tab below, or copy-paste (Ctrl+A, Ctrl+C, Ctrl+V) the doc directly below!"
+      : `Direct fetch was blocked (${err.message}). You can copy-paste (Ctrl+A, Ctrl+C, Ctrl+V) from your Google Doc below or click the one-click .txt download link!`
+    );
+  }
+}
+
+function assignTextSlot(slot, { title, url, text }) {
+  delete fileSlots[slot];
+  textSlots[slot] = { title: title || "Google Doc Content", url: url || "", text: String(text || "").trim() };
+  const dz = document.querySelector(`.dropzone[data-slot="${slot}"]`);
+  dz.classList.add("has-file");
+  const charCount = textSlots[slot].text.length.toLocaleString();
+  dz.querySelector(".slot-chip").innerHTML =
+    `<span class="file-chip" title="${esc(charCount)} characters loaded">` +
+    `Google Doc: ${esc(textSlots[slot].title)} (${charCount} chars) ` +
+    `<button type="button" title="Inspect / Edit" onclick="openDocModal('${slot}')" style="font-size:11px;text-decoration:underline;margin-left:4px;">View</button>` +
+    `<button type="button" title="Remove" onclick="clearSlot('${slot}')">&times;</button></span>`;
+}
+
+function openDocModal(slot, parsedDoc = null, customNotice = null) {
+  activeDocModalSlot = slot;
+  const existing = textSlots[slot];
+  const urlVal = document.getElementById(`gdocUrl_${slot}`)?.value || existing?.url || "";
+  const parsed = parsedDoc || parseGoogleDocUrl(urlVal);
+
+  document.getElementById("docModalTitle").value = existing?.title || (parsed ? `Google Doc (${parsed.id.slice(0, 8)})` : "Google Doc Master Copy");
+  document.getElementById("docRichPaste").innerHTML = "";
+  document.getElementById("docPlainPreview").value = existing?.text || "";
+
+  const expRow = document.getElementById("docDirectExportRow");
+  const expLink = document.getElementById("docDirectExportLink");
+  if (parsed && parsed.txtUrl) {
+    expRow.style.display = "block";
+    expLink.href = parsed.txtUrl;
+  } else {
+    expRow.style.display = "none";
+  }
+
+  if (customNotice) {
+    document.getElementById("docModalNotice").firstElementChild.textContent = customNotice;
+  } else {
+    document.getElementById("docModalNotice").firstElementChild.textContent =
+      "Works with both Shared & Restricted Company Google Docs:";
+  }
+
+  document.getElementById("docModal").style.display = "flex";
+}
+
+function closeDocModal() {
+  document.getElementById("docModal").style.display = "none";
+}
+
+function handleRichDocPaste(e) {
+  const htmlData = e.clipboardData?.getData("text/html");
+  const plainData = e.clipboardData?.getData("text/plain") || "";
+  setTimeout(() => {
+    if (htmlData) {
+      try {
+        const res = htmlDomToStructuredText(htmlData);
+        if (res.text) {
+          document.getElementById("docPlainPreview").value = res.text;
+          if (res.title && !document.getElementById("docModalTitle").value) {
+            document.getElementById("docModalTitle").value = res.title;
+          }
+          return;
+        }
+      } catch (_) {}
+    }
+    if (plainData) {
+      document.getElementById("docPlainPreview").value = plainData.trim();
+    }
+  }, 40);
+}
+
+function saveDocModalToSlot() {
+  const txt = document.getElementById("docPlainPreview").value.trim() ||
+              document.getElementById("docRichPaste").innerText.trim();
+  if (!txt) {
+    alert("Please paste or enter the User Manual / Smart Guide content first.");
+    return;
+  }
+  const title = document.getElementById("docModalTitle").value.trim() || "Google Doc Base Content";
+  const urlVal = document.getElementById(`gdocUrl_${activeDocModalSlot}`)?.value?.trim() || "";
+  assignTextSlot(activeDocModalSlot, { title, url: urlVal, text: txt });
+  closeDocModal();
+}
+
+function convertStructuredTextToPages(docEntry, label) {
+  const lines = docEntry.text.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+  // Split into ~120-line logical sections so page citations remain granular & clear
+  const pages = [];
+  const chunkSize = 120;
+  for (let i = 0; i < lines.length; i += chunkSize) {
+    pages.push({
+      source: label,
+      page: Math.floor(i / chunkSize) + 1,
+      lines: lines.slice(i, i + chunkSize),
+      visual_notes: [`Source: Google Doc (${docEntry.title})`],
+      span_boxes: [],
+      zoomed_crops: [],
+      preview_b64: "",
+      _overview_b64: ""
+    });
+  }
+  return pages.length ? pages : [{
+    source: label, page: 1, lines: [docEntry.text], visual_notes: [], span_boxes: [], zoomed_crops: [], preview_b64: "", _overview_b64: ""
+  }];
+}
+let latestAuditResult = null;
+let currentSevFilter = "all";
+let curOverlayPageIdx = 0;
+let selectedFindingId = null;
+
+// =====================================================================
+// 1. IndexedDB Storage (Vision Cache + Saved Full Audit Reports)
+// =====================================================================
+function openStudioDB() {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open("ArtworkProofreaderStudioDB", 1);
+    req.onupgradeneeded = e => {
+      const db = e.target.result;
+      if (!db.objectStoreNames.contains("cache")) db.createObjectStore("cache");
+      if (!db.objectStoreNames.contains("reports")) db.createObjectStore("reports", { keyPath: "id" });
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+async function idbGet(store, key) {
+  try {
+    const db = await openStudioDB();
+    return await new Promise((res, rej) => {
+      const tx = db.transaction(store, "readonly").objectStore(store).get(key);
+      tx.onsuccess = () => res(tx.result);
+      tx.onerror = () => rej(tx.error);
+    });
+  } catch (_) { return undefined; }
+}
+
+async function idbPut(store, val, key) {
+  try {
+    const db = await openStudioDB();
+    await new Promise((res, rej) => {
+      const os = db.transaction(store, "readwrite").objectStore(store);
+      const rq = key !== undefined ? os.put(val, key) : os.put(val);
+      rq.onsuccess = () => res();
+      rq.onerror = () => rej(rq.error);
+    });
+  } catch (_) {}
+}
+
+async function idbGetAll(store) {
+  try {
+    const db = await openStudioDB();
+    return await new Promise((res, rej) => {
+      const rq = db.transaction(store, "readonly").objectStore(store).getAll();
+      rq.onsuccess = () => res(rq.result || []);
+      rq.onerror = () => rej(rq.error);
+    });
+  } catch (_) { return []; }
+}
+
+async function idbCount(store) {
+  try {
+    const db = await openStudioDB();
+    return await new Promise((res, rej) => {
+      const rq = db.transaction(store, "readonly").objectStore(store).count();
+      rq.onsuccess = () => res(rq.result || 0);
+      rq.onerror = () => rej(rq.error);
+    });
+  } catch (_) { return 0; }
+}
+
+async function idbClear(store) {
+  const db = await openStudioDB();
+  await new Promise((res, rej) => {
+    const rq = db.transaction(store, "readwrite").objectStore(store).clear();
+    rq.onsuccess = () => res();
+    rq.onerror = () => rej(rq.error);
+  });
+}
+
+// =====================================================================
+// 2. Gemini API Client (Direct Browser Fetch + SHA-256 Cache + Retry)
+// =====================================================================
+async function sha256Hex(str) {
+  const buf = new TextEncoder().encode(str);
+  const digest = await crypto.subtle.digest("SHA-256", buf);
+  return Array.from(new Uint8Array(digest)).map(b => b.toString(16).padStart(2, "0")).join("");
+}
+
+function getApiKey() {
+  return document.getElementById("apiKeyInput").value.trim();
+}
+
+function getModelName() {
+  return document.getElementById("modelSelect").value || "gemini-2.5-flash";
+}
+
+async function askGemini(prompt, base64PngList = [], asJson = true, logFn = () => {}) {
+  const apiKey = getApiKey();
+  if (!apiKey) {
+    throw new Error("Please paste your Gemini API Key in the top-right bar first (click 'Get API Key' if you need one).");
+  }
+  const model = getModelName();
+  const sigInput = model + "||" + prompt + "||" + base64PngList.map(b => b.slice(0, 200) + b.length + b.slice(-200)).join("|");
+  const cacheKey = await sha256Hex(sigInput);
+
+  const cached = await idbGet("cache", cacheKey);
+  if (cached !== undefined) return cached;
+
+  const parts = base64PngList.map(b64 => ({
+    inline_data: { mime_type: "image/png", data: b64 }
+  }));
+  parts.push({ text: prompt });
+
+  const body = {
+    contents: [{ parts }],
+    generationConfig: {
+      temperature: 0.0,
+      ...(asJson ? { responseMimeType: "application/json" } : {})
+    }
+  };
+
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+
+  for (let attempt = 0; attempt < 5; attempt++) {
+    try {
+      const resp = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body)
+      });
+      if (!resp.ok) {
+        const errTxt = await resp.text();
+        throw new Error(`HTTP ${resp.status}: ${errTxt.slice(0, 180)}`);
+      }
+      const data = await resp.json();
+      let raw = data?.candidates?.[0]?.content?.parts?.map(p => p.text || "").join("") || "";
+      raw = raw.trim();
+      let parsed = raw;
+      if (asJson) {
+        raw = raw.replace(/^```(?:json)?\s*|\s*```$/g, "");
+        parsed = JSON.parse(raw);
+      }
+      await idbPut("cache", parsed, cacheKey);
+      refreshCacheBadge();
+      return parsed;
+    } catch (err) {
+      if (attempt === 4) throw err;
+      const is429 = String(err.message).includes("429") || String(err.message).includes("RESOURCE_EXHAUSTED");
+      const waitSec = is429 ? Math.pow(2, attempt) * 5 : 3;
+      logFn(`  [Gemini retry ${attempt + 1}/5] ${err.message.slice(0, 90)} -> waiting ${waitSec}s...`);
+      await new Promise(r => setTimeout(r, waitSec * 1000));
+    }
+  }
+}
+
+// =====================================================================
+// 3. Coordinate Math & Two-Pass Full-Design + 5x Vector Zoom Engine
+// =====================================================================
+function sanitizeBox1000(box) {
+  if (!Array.isArray(box) || box.length < 4) return null;
+  let [ymin, xmin, ymax, xmax] = box.slice(0, 4).map(v => Math.max(0, Math.min(1000, Number(v))));
+  if ([ymin, xmin, ymax, xmax].some(Number.isNaN)) return null;
+  if (ymax < ymin) [ymin, ymax] = [ymax, ymin];
+  if (xmax < xmin) [xmin, xmax] = [xmax, xmin];
+  if ((ymax - ymin) < 2 || (xmax - xmin) < 2) return null;
+  return [
+    Math.round(ymin * 10) / 10,
+    Math.round(xmin * 10) / 10,
+    Math.round(ymax * 10) / 10,
+    Math.round(xmax * 10) / 10
+  ];
+}
+
+function mergeBoxes1000(boxes, pad = 10, gap = 16) {
+  let list = boxes.map(sanitizeBox1000).filter(Boolean).map(([y0, x0, y1, x1]) => [
+    Math.max(0, y0 - pad), Math.max(0, x0 - pad),
+    Math.min(1000, y1 + pad), Math.min(1000, x1 + pad)
+  ]);
+  let merged = true;
+  while (merged) {
+    merged = false;
+    const out = [];
+    while (list.length) {
+      let cur = list.shift();
+      for (let i = 0; i < list.length; ) {
+        const b = list[i];
+        const intersects = !(b[1] > cur[3] + gap || b[3] < cur[1] - gap || b[0] > cur[2] + gap || b[2] < cur[0] - gap);
+        if (intersects) {
+          cur = [Math.min(cur[0], b[0]), Math.min(cur[1], b[1]), Math.max(cur[2], b[2]), Math.max(cur[3], b[3])];
+          list.splice(i, 1);
+          merged = true;
+        } else {
+          i++;
+        }
+      }
+      out.push(cur);
+    }
+    list = out;
+  }
+  return list.map(sanitizeBox1000).filter(Boolean);
+}
+
+function projectCropBoxToPage1000(cropBox, parentBox) {
+  const c = sanitizeBox1000(cropBox);
+  const p = sanitizeBox1000(parentBox);
+  if (!c || !p) return p;
+  const [py0, px0, py1, px1] = p;
+  const ph = py1 - py0, pw = px1 - px0;
+  return sanitizeBox1000([
+    py0 + (c[0] / 1000) * ph,
+    px0 + (c[1] / 1000) * pw,
+    py0 + (c[2] / 1000) * ph,
+    px0 + (c[3] / 1000) * pw
+  ]) || p;
+}
+
+function unionBoxes1000(boxes) {
+  const valid = boxes.map(sanitizeBox1000).filter(Boolean);
+  if (!valid.length) return null;
+  return [
+    Math.min(...valid.map(b => b[0])),
+    Math.min(...valid.map(b => b[1])),
+    Math.max(...valid.map(b => b[2])),
+    Math.max(...valid.map(b => b[3]))
+  ];
+}
+
+function canvasToBase64Png(canvas) {
+  return canvas.toDataURL("image/png").split(",")[1];
+}
+
+async function renderPdfRegionToBase64(pdfPage, box1000, targetScale, maxPx) {
+  const baseVp = pdfPage.getViewport({ scale: 1.0 });
+  const [y0, x0, y1, x1] = box1000 || [0, 0, 1000, 1000];
+  const rxPt = (x0 / 1000) * baseVp.width;
+  const ryPt = (y0 / 1000) * baseVp.height;
+  const rwPt = Math.max(4, ((x1 - x0) / 1000) * baseVp.width);
+  const rhPt = Math.max(4, ((y1 - y0) / 1000) * baseVp.height);
+
+  const scale = Math.max(0.8, Math.min(targetScale, maxPx / Math.max(rwPt, rhPt)));
+  const vp = pdfPage.getViewport({ scale });
+
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.max(1, Math.round(rwPt * scale));
+  canvas.height = Math.max(1, Math.round(rhPt * scale));
+  const ctx = canvas.getContext("2d");
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.save();
+  ctx.translate(-rxPt * scale, -ryPt * scale);
+  await pdfPage.render({ canvasContext: ctx, viewport: vp }).promise;
+  ctx.restore();
+  return canvasToBase64Png(canvas);
+}
+
+function renderImageRegionToBase64(imgEl, box1000, maxPx) {
+  const [y0, x0, y1, x1] = box1000 || [0, 0, 1000, 1000];
+  const sx = (x0 / 1000) * imgEl.naturalWidth;
+  const sy = (y0 / 1000) * imgEl.naturalHeight;
+  const sw = Math.max(4, ((x1 - x0) / 1000) * imgEl.naturalWidth);
+  const sh = Math.max(4, ((y1 - y0) / 1000) * imgEl.naturalHeight);
+  const scale = Math.min(2.5, maxPx / Math.max(sw, sh));
+
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.max(1, Math.round(sw * scale));
+  canvas.height = Math.max(1, Math.round(sh * scale));
+  const ctx = canvas.getContext("2d");
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(imgEl, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
+  return canvasToBase64Png(canvas);
+}
+
+const PASS1_PROMPT = `You are inspecting page __PAGE__ of a product design artwork, manual, or UI sheet.
+Read ALL visible design content (headings, body copy, callout numbers, diagram labels, icons, badges, UI screens)
+AND identify EVERY section where text, symbols, icons, or UI labels are tiny, dense, curved, low-contrast,
+or too small to read with 100% certainty so we can zoom in on those sections.
+
+PDF embedded text layer hint (may miss outlined fonts, icons, or flattened graphics):
+__TEXT_HINT__
+
+Return JSON with this exact structure:
+{
+  "readable_lines": ["every clearly readable line on the page in reading order"],
+  "visual_elements": ["descriptions of diagrams, callout pointers, icons, LEDs, UI screens, or layout problems"],
+  "zoom_regions": [
+    {"box_2d": [ymin, xmin, ymax, xmax], "reason": "what tiny/dense content is here (0-1000 coordinates)"}
+  ]
+}`;
+
+const PASS2_ZOOM_PROMPT = `You are looking at a high-resolution zoomed section of product artwork / UI design.
+Region context: __REASON__
+1. Transcribe ALL text, numbers, units, symbols (TM, (R), +/-, degree, arrows), button labels, and footnotes
+   EXACTLY as written. Do NOT auto-correct typos or grammar—preserve errors so the proofreader catches them.
+   For each line, include its approximate [ymin, xmin, ymax, xmax] (0-1000 scale within THIS cropped image).
+2. Describe any icons, callout lines, UI states, or text clipping/overlap visible in this crop.
+
+Return JSON:
+{
+  "items": [
+    {"text": "exact line 1", "box_2d": [ymin, xmin, ymax, xmax]}
+  ],
+  "visual_notes": ["any icon/UI/layout detail in this zoomed section"]
+}`;
+
+async function ingestFile(fileObj, label, keepPreviews, logFn) {
+  const lowerName = fileObj.name.toLowerCase();
+  if (lowerName.endsWith(".txt") || lowerName.endsWith(".md") || lowerName.endsWith(".html") || fileObj.type.startsWith("text/")) {
+    logFn(`[${label}] Reading text/HTML document (${fileObj.name})...`);
+    const rawText = await fileObj.text();
+    const parsedText = lowerName.endsWith(".html") ? htmlDomToStructuredText(rawText).text : rawText;
+    return convertStructuredTextToPages({ title: fileObj.name, text: parsedText }, label);
+  }
+  const isPdf = lowerName.endsWith(".pdf") || fileObj.type === "application/pdf";
+  const pagesOut = [];
+
+  if (isPdf) {
+    if (!window.pdfjsLib) throw new Error("PDF.js failed to load. Check your internet connection and reload.");
+    const arrayBuf = await fileObj.arrayBuffer();
+    const pdfDoc = await window.pdfjsLib.getDocument({ data: arrayBuf }).promise;
+
+    for (let pageNum = 1; pageNum <= pdfDoc.numPages; pageNum++) {
+      logFn(`[${label}] Scanning full design on PDF page ${pageNum}/${pdfDoc.numPages}...`);
+      const pdfPage = await pdfDoc.getPage(pageNum);
+      const vp1 = pdfPage.getViewport({ scale: 1.0 });
+      const textContent = await pdfPage.getTextContent();
+
+      const textLayerLines = [];
+      const smallFontBoxes = [];
+      const spanBoxes = [];
+
+      for (const item of (textContent.items || [])) {
+        const txt = String(item.str || "").replace(/\s+/g, " ").trim();
+        if (!txt) continue;
+        const tx = item.transform || [12, 0, 0, 12, 0, 0];
+        const fontPt = Math.hypot(tx[2], tx[3]) || item.height || 12;
+        const xPt = tx[4];
+        const yBottomPt = tx[5];
+        const wPt = Math.max(4, item.width || txt.length * fontPt * 0.5);
+        const hPt = Math.max(fontPt, item.height || fontPt);
+
+        // Convert PDF bottom-left origin to top-left 0..1000
+        const ymin = ((vp1.height - (yBottomPt + hPt)) / vp1.height) * 1000;
+        const ymax = ((vp1.height - yBottomPt) / vp1.height) * 1000;
+        const xmin = (xPt / vp1.width) * 1000;
+        const xmax = ((xPt + wPt) / vp1.width) * 1000;
+        const b1000 = sanitizeBox1000([ymin, xmin, ymax, xmax]);
+
+        if (b1000) {
+          spanBoxes.push({ text: txt, box_2d: b1000, origin: "pdf_vector" });
+          if (fontPt < MIN_FONT_PT) {
+            smallFontBoxes.push(b1000);
+          } else {
+            textLayerLines.push(txt);
+          }
+        }
+      }
+
+      const overviewB64 = await renderPdfRegionToBase64(pdfPage, [0, 0, 1000, 1000], 2.0, MAX_CROP_PX);
+      const previewB64 = keepPreviews
+        ? await renderPdfRegionToBase64(pdfPage, [0, 0, 1000, 1000], 1.65, MAX_PREVIEW_PX)
+        : "";
+
+      const pageRes = await processSinglePageVision({
+        pageNum,
+        label,
+        textLayerLines,
+        smallFontBoxes,
+        spanBoxes,
+        overviewB64,
+        previewB64,
+        keepPreviews,
+        cropRenderer: (box) => renderPdfRegionToBase64(pdfPage, box, 5.0, MAX_CROP_PX),
+        thumbRenderer: (box) => renderPdfRegionToBase64(pdfPage, box, 2.2, 900),
+        logFn
+      });
+      pagesOut.push(pageRes);
+    }
+  } else {
+    logFn(`[${label}] Scanning full image design (${fileObj.name})...`);
+    const dataUrl = await new Promise((res, rej) => {
+      const fr = new FileReader();
+      fr.onload = () => res(fr.result);
+      fr.onerror = () => rej(fr.error);
+      fr.readAsDataURL(fileObj);
+    });
+    const imgEl = await new Promise((res, rej) => {
+      const im = new Image();
+      im.onload = () => res(im);
+      im.onerror = () => rej(new Error("Failed to decode image " + fileObj.name));
+      im.src = dataUrl;
+    });
+
+    const overviewB64 = renderImageRegionToBase64(imgEl, [0, 0, 1000, 1000], MAX_CROP_PX);
+    const previewB64 = keepPreviews ? renderImageRegionToBase64(imgEl, [0, 0, 1000, 1000], MAX_PREVIEW_PX) : "";
+
+    const pageRes = await processSinglePageVision({
+      pageNum: 1,
+      label,
+      textLayerLines: [],
+      smallFontBoxes: [],
+      spanBoxes: [],
+      overviewB64,
+      previewB64,
+      keepPreviews,
+      cropRenderer: async (box) => renderImageRegionToBase64(imgEl, box, MAX_CROP_PX),
+      thumbRenderer: async (box) => renderImageRegionToBase64(imgEl, box, 900),
+      logFn
+    });
+    pagesOut.push(pageRes);
+  }
+
+  return pagesOut;
+}
+
+async function processSinglePageVision({
+  pageNum, label, textLayerLines, smallFontBoxes, spanBoxes,
+  overviewB64, previewB64, keepPreviews, cropRenderer, thumbRenderer, logFn
+}) {
+  const hint = textLayerLines.length ? textLayerLines.slice(0, 120).join("\n") : "(None - outlined or rasterized design)";
+  const p1Prompt = PASS1_PROMPT.replace("__PAGE__", String(pageNum)).replace("__TEXT_HINT__", hint);
+  const p1 = (await askGemini(p1Prompt, [overviewB64], true, logFn)) || {};
+
+  const aiBoxes = [];
+  const reasonsList = [];
+  for (const zr of (p1.zoom_regions || [])) {
+    const clean = sanitizeBox1000(zr?.box_2d);
+    if (clean) {
+      aiBoxes.push(clean);
+      reasonsList.push({ box: clean, reason: String(zr.reason || "Tiny/dense design text") });
+    }
+  }
+
+  const zoomTargets = mergeBoxes1000([...smallFontBoxes, ...aiBoxes]);
+  const zoomedCrops = [];
+  const zoomedLines = [];
+  const visualNotes = Array.isArray(p1.visual_elements) ? p1.visual_elements.map(String) : [];
+
+  if (zoomTargets.length) {
+    logFn(`[${label}] 5x Zoom-reading ${zoomTargets.length} small/dense section(s) on page ${pageNum}...`);
+  }
+
+  for (let idx = 0; idx < zoomTargets.length; idx++) {
+    const zBox = zoomTargets[idx];
+    const matchedReasons = reasonsList
+      .filter(r => !(r.box[1] > zBox[3] || r.box[3] < zBox[1] || r.box[0] > zBox[2] || r.box[2] < zBox[0]))
+      .map(r => r.reason);
+    const reason = [...new Set(matchedReasons)].join("; ") || `Small font (<${MIN_FONT_PT}pt)`;
+
+    const cropB64 = await cropRenderer(zBox);
+    const p2 = (await askGemini(PASS2_ZOOM_PROMPT.replace("__REASON__", reason), [cropB64], true, logFn)) || {};
+
+    const zLines = [];
+    if (Array.isArray(p2.items) && p2.items.length) {
+      for (const it of p2.items) {
+        const t = String(it?.text || "").replace(/\s+/g, " ").trim();
+        if (!t) continue;
+        zLines.push(t);
+        const mapped = projectCropBoxToPage1000(it.box_2d, zBox);
+        spanBoxes.push({ text: t, box_2d: mapped || zBox, origin: "zoom_subcrop" });
+      }
+    } else if (Array.isArray(p2.lines)) {
+      for (const ln of p2.lines) {
+        const t = String(ln || "").replace(/\s+/g, " ").trim();
+        if (t) {
+          zLines.push(t);
+          spanBoxes.push({ text: t, box_2d: zBox, origin: "zoom_crop" });
+        }
+      }
+    }
+
+    const zVis = Array.isArray(p2.visual_notes) ? p2.visual_notes.map(String).filter(Boolean) : [];
+    for (const v of zVis) spanBoxes.push({ text: v, box_2d: zBox, origin: "zoom_visual" });
+
+    zoomedLines.push(...zLines);
+    visualNotes.push(...zVis);
+
+    const thumbB64 = await thumbRenderer(zBox);
+    zoomedCrops.push({
+      source: label,
+      page: pageNum,
+      section: idx + 1,
+      reason,
+      box_2d: zBox,
+      transcribed_text: zLines.join(" | "),
+      visual_notes: zVis.join(" | "),
+      thumb_b64: thumbB64
+    });
+  }
+
+  const combinedLines = [];
+  const seen = new Set();
+  const readableP1 = Array.isArray(p1.readable_lines) ? p1.readable_lines.map(String) : [];
+  for (const ln of [...textLayerLines, ...readableP1, ...zoomedLines]) {
+    const norm = ln.replace(/\s+/g, " ").trim();
+    if (norm && !seen.has(norm)) {
+      seen.add(norm);
+      combinedLines.push(norm);
+    }
+  }
+
+  return {
+    source: label,
+    page: pageNum,
+    lines: combinedLines,
+    visual_notes: visualNotes,
+    span_boxes: spanBoxes,
+    zoomed_crops: zoomedCrops,
+    preview_b64: previewB64,
+    _overview_b64: keepPreviews ? overviewB64 : ""
+  };
+}
+
+function formatPagesForLlm(pages) {
+  return pages.map(p => {
+    const txt = p.lines.join("\n");
+    const vis = (p.visual_notes || []).map(v => `  [VISUAL] ${v}`).join("\n");
+    return `=== PAGE ${p.page} ===\n${txt}` + (vis ? `\n${vis}` : "");
+  }).join("\n\n");
+}
+
+// =====================================================================
+// 4. Audit Prompts, Redline Diff & 3-Tier Bounding-Box Grounding
+// =====================================================================
+const PROOFREAD_PROMPT = `You are a senior artwork & packaging proofreader.
+Audit the DESIGN-READY ARTWORK below (including visual & zoomed notes) for:
+1. Spelling, grammar, punctuation, or unit formatting errors
+2. Terminology inconsistencies (within the document OR violating the Learned Glossary)
+3. CONTRADICTORY statements (conflicting times, temperatures, capacities, wattages, button presses, warnings across pages/callouts)
+4. Broken callouts / visual mismatches (numbered diagram callouts missing in text, clipped/overlapping text in design)
+
+LEARNED HOUSE RULES & GLOSSARY:
+__RULES__
+
+DESIGN-READY ARTWORK:
+__DOC__
+
+Return JSON:
+{"findings": [{
+  "page": 1,
+  "category": "spelling|grammar|terminology|contradiction|visual_layout|reference",
+  "quote": "exact problematic text or visual element",
+  "pages_involved": [1],
+  "issue": "clear explanation",
+  "suggestion": "exact fix",
+  "severity": "high|medium|low"
+}]}`;
+
+const MANUAL_CROSSCHECK_PROMPT = `Compare the DESIGN-READY ARTWORK against its SOURCE USER MANUAL / SMART GUIDE.
+Use the LEARNED CONDENSATION RULES so you do NOT flag normal, approved shortening of sentences.
+ONLY report real errors:
+1. Contradictions between manual and artwork (wrong numbers, press durations, ratings, warnings)
+2. Omitted critical safety steps or operational steps required to use the product
+3. Sequence reversals or wrong diagram/button mappings
+
+LEARNED HOUSE & CONDENSATION RULES:
+__RULES__
+
+SOURCE MANUAL:
+__MANUAL__
+
+DESIGN-READY ARTWORK:
+__ARTWORK__
+
+Return JSON:
+{"findings": [{
+  "artwork_page": 1,
+  "manual_page": 1,
+  "category": "spec_mismatch|missing_warning|step_contradiction|terminology_drift",
+  "artwork_quote": "...",
+  "manual_quote": "...",
+  "issue": "...",
+  "severity": "high|medium|low"
+}]}`;
+
+const UI_SHEET_PROMPT = `You are auditing a UI SHEET (screens, buttons, icons, LED states, menu flows) against the
+DOCUMENTATION (artwork and/or user manual).
+1. Extract key UI functions, button actions, icons, and states from the UI SHEET.
+2. Flag every discrepancy between the UI SHEET and DOCUMENTATION:
+   - UI function changes (e.g., button press behavior, mode logic, timer values, menu hierarchy changed)
+   - Label / icon name mismatches
+   - New UI elements/states on the UI sheet missing from the artwork/manual
+   - Features described in the artwork/manual that no longer exist on the UI sheet
+
+LEARNED HOUSE RULES:
+__RULES__
+
+UI SHEET CONTENT (text + zoomed screen/icon details):
+__UI_DOC__
+
+DOCUMENTATION TO VERIFY AGAINST:
+__TARGET_DOC__
+
+Return JSON:
+{
+  "ui_summary": [{"screen_or_control": "...", "function": "..."}],
+  "findings": [{
+    "ui_page": 1,
+    "artwork_page": 1,
+    "category": "ui_function_change|label_mismatch|undocumented_ui|removed_from_ui",
+    "ui_sheet_detail": "exact text or control label on UI sheet",
+    "doc_quote": "corresponding text on artwork/manual (if any)",
+    "issue": "...",
+    "severity": "high|medium|low"
+  }]
+}`;
+
+const GROUND_FINDINGS_PROMPT = `Locate each listed audit issue on this page image.
+Return accurate 2D bounding boxes [ymin, xmin, ymax, xmax] using a 0 to 1000 scale
+(0,0 is top-left of the page; 1000,1000 is bottom-right).
+Highlight the exact text, callout number, icon, UI element, or region described in each item.
+
+ISSUES TO LOCATE ON THIS PAGE:
+__ITEMS__
+
+Return JSON:
+{
+  "boxes": [
+    {"finding_id": 1, "box_2d": [ymin, xmin, ymax, xmax]}
+  ]
+}`;
+
+function computeLineDiffs(refPages, newPages) {
+  const flat = pages => pages.flatMap(p => p.lines.map(ln => ({ page: p.page, text: ln })));
+  const a = flat(refPages), b = flat(newPages);
+  // LCS-based diff for redlining
+  const m = a.length, n = b.length;
+  if (m * n > 2500000) {
+    // Fallback set comparison for massive manuals
+    const aSet = new Set(a.map(x => x.text));
+    const bSet = new Set(b.map(x => x.text));
+    const diffs = [];
+    for (const item of b) if (!aSet.has(item.text)) diffs.push({ type: "added", page: item.page, approved: "", new: item.text });
+    for (const item of a) if (!bSet.has(item.text)) diffs.push({ type: "removed", page: item.page, approved: item.text, new: "" });
+    return diffs;
+  }
+  const dp = Array.from({ length: m + 1 }, () => new Uint16Array(n + 1));
+  for (let i = m - 1; i >= 0; i--) {
+    for (let j = n - 1; j >= 0; j--) {
+      dp[i][j] = a[i].text === b[j].text ? dp[i + 1][j + 1] + 1 : Math.max(dp[i + 1][j], dp[i][j + 1]);
+    }
+  }
+  const ops = [];
+  let i = 0, j = 0;
+  while (i < m && j < n) {
+    if (a[i].text === b[j].text) { i++; j++; }
+    else if (dp[i + 1][j] >= dp[i][j + 1]) { ops.push({ op: "del", a: a[i++] }); }
+    else { ops.push({ op: "ins", b: b[j++] }); }
+  }
+  while (i < m) ops.push({ op: "del", a: a[i++] });
+  while (j < n) ops.push({ op: "ins", b: b[j++] });
+
+  // Group adjacent del/ins into changed/removed/added blocks
+  const grouped = [];
+  let k = 0;
+  while (k < ops.length) {
+    const dels = [], ins = [];
+    while (k < ops.length && ops[k].op === "del") dels.push(ops[k++].a);
+    while (k < ops.length && ops[k].op === "ins") ins.push(ops[k++].b);
+    const page = ins[0]?.page || dels[0]?.page || 1;
+    grouped.push({
+      type: dels.length && ins.length ? "changed" : (dels.length ? "removed" : "added"),
+      page,
+      approved: dels.map(x => x.text).join(" / "),
+      new: ins.map(x => x.text).join(" / ")
+    });
+  }
+  return grouped;
+}
+
+async function diffAndJudge(newPages, refPages, rulesStr, logFn) {
+  const rawDiffs = computeLineDiffs(refPages, newPages);
+  if (!rawDiffs.length) return [];
+  const judged = [];
+  for (let start = 0; start < rawDiffs.length; start += 50) {
+    const batch = rawDiffs.slice(start, start + 50).map((d, idx) => ({ index: idx, ...d }));
+    const prompt =
+      `Classify each text difference between an APPROVED reference artwork and a NEW artwork.\n` +
+      `Mark meaningful=true if numbers, specs, warnings, UI functions, model names, typos, or instructions changed.\n` +
+      `Mark meaningful=false if it is pure OCR/line-wrap/spacing noise.\n` +
+      `House rules:\n${rulesStr}\n\nDiffs:\n${JSON.stringify(batch)}\n\n` +
+      `Return JSON: {"items":[{"index":0,"meaningful":true,"severity":"high|medium|low","why":"..."}]}`;
+    const res = await askGemini(prompt, [], true, logFn);
+    const map = {};
+    for (const v of (res?.items || [])) map[v.index] = v;
+    batch.forEach((d, idx) => {
+      const v = map[idx] || {};
+      judged.push({
+        type: d.type,
+        page: d.page,
+        approved: d.approved,
+        new: d.new,
+        meaningful: v.meaningful !== false,
+        severity: v.severity || "medium",
+        why: v.why || ""
+      });
+    });
+  }
+  return judged;
+}
+
+function cleanAlnum(s) {
+  return String(s || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+}
+
+function matchQuoteOnPage(quote, pageObj) {
+  if (!quote || !pageObj) return [null, ""];
+  const qNorm = String(quote).replace(/\s+/g, " ").trim();
+  if (cleanAlnum(qNorm).length < 2) return [null, ""];
+
+  const spans = pageObj.span_boxes || [];
+  const parts = qNorm.split(/\s*(?:\/|\||\n)\s*/).map(s => s.trim()).filter(s => s.length >= 2);
+  const segs = parts.length ? parts : [qNorm];
+
+  const matchedBoxes = [];
+  const origins = [];
+
+  for (const part of segs) {
+    const pLow = part.toLowerCase();
+    const pAlnum = cleanAlnum(part);
+    if (!pAlnum) continue;
+
+    const direct = spans.filter(sp => {
+      const stLow = sp.text.toLowerCase();
+      const stAlnum = cleanAlnum(sp.text);
+      if (!stAlnum) return false;
+      return stLow.includes(pLow) || (stAlnum.length >= 5 && pLow.includes(stLow)) || stAlnum.includes(pAlnum);
+    });
+
+    if (direct.length) {
+      direct.sort((a, b) => Math.abs(a.text.length - part.length) - Math.abs(b.text.length - part.length));
+      for (const d of direct.slice(0, 3)) {
+        matchedBoxes.push(d.box_2d);
+        origins.push(d.origin);
+      }
+    }
+  }
+
+  if (matchedBoxes.length) {
+    const origin = origins.includes("pdf_vector") ? "pdf_vector" : origins[0];
+    return [unionBoxes1000(matchedBoxes), origin];
+  }
+  return [null, ""];
+}
+
+async function localizeAllFindings(sections, pagesBySource, logFn) {
+  const pageLookup = {};
+  for (const [src, plist] of Object.entries(pagesBySource)) {
+    for (const p of plist) pageLookup[`${src}:${p.page}`] = p;
+  }
+
+  const pendingVision = {};
+  let nextId = 1;
+
+  for (const [secName, items] of Object.entries(sections)) {
+    if (secName === "Detected UI Controls & Functions" || !Array.isArray(items)) continue;
+    for (const item of items) {
+      const fid = nextId++;
+      item.id = fid;
+
+      let targetSource = "artwork";
+      let targetPage = 1;
+      let searchQuote = "";
+
+      if (secName === "UI Sheet Function & Label Discrepancies") {
+        if (pagesBySource["ui-sheet"] && item.ui_sheet_detail) {
+          targetSource = "ui-sheet";
+          targetPage = Number(item.ui_page || 1);
+          searchQuote = String(item.ui_sheet_detail || "");
+        } else {
+          targetSource = "artwork";
+          targetPage = Number(item.artwork_page || 1);
+          searchQuote = String(item.doc_quote || item.ui_sheet_detail || "");
+        }
+      } else if (secName === "Artwork vs Manual Discrepancies") {
+        targetSource = "artwork";
+        targetPage = Number(item.artwork_page || item.page || 1);
+        searchQuote = String(item.artwork_quote || item.manual_quote || "");
+      } else if (secName === "Meaningful Changes vs Approved Artwork") {
+        targetSource = "artwork";
+        targetPage = Number(item.page || 1);
+        searchQuote = String(item.new || item.approved || "");
+      } else {
+        targetSource = "artwork";
+        targetPage = Number(item.page || 1);
+        searchQuote = String(item.quote || "");
+      }
+
+      const srcPages = pagesBySource[targetSource] || [];
+      if (!srcPages.length) continue;
+      if (!pageLookup[`${targetSource}:${targetPage}`]) targetPage = srcPages[0].page;
+
+      let [box, origin] = matchQuoteOnPage(searchQuote, pageLookup[`${targetSource}:${targetPage}`]);
+      if (!box && searchQuote) {
+        for (const pAlt of srcPages) {
+          const [bAlt, oAlt] = matchQuoteOnPage(searchQuote, pAlt);
+          if (bAlt) {
+            box = bAlt;
+            origin = oAlt;
+            targetPage = pAlt.page;
+            break;
+          }
+        }
+      }
+
+      item.overlay_source = targetSource;
+      item.overlay_page = targetPage;
+
+      if (box) {
+        item.box_2d = box;
+        item.loc_method = origin;
+      } else {
+        const key = `${targetSource}:${targetPage}`;
+        if (!pendingVision[key]) pendingVision[key] = [];
+        const desc = `${searchQuote} — ${item.issue || item.why || ""}`.trim();
+        pendingVision[key].push({ item, desc });
+      }
+    }
+  }
+
+  for (const [key, entries] of Object.entries(pendingVision)) {
+    const pObj = pageLookup[key];
+    if (!pObj || !pObj._overview_b64) continue;
+    logFn(`[${pObj.source}] Grounding ${entries.length} visual bounding box(es) on page ${pObj.page}...`);
+    const reqList = entries.map(e => ({ finding_id: e.item.id, target: e.desc.slice(0, 260) }));
+    try {
+      const gRes = await askGemini(
+        GROUND_FINDINGS_PROMPT.replace("__ITEMS__", JSON.stringify(reqList)),
+        [pObj._overview_b64],
+        true,
+        logFn
+      );
+      const boxMap = {};
+      for (const b of (gRes?.boxes || [])) {
+        const clean = sanitizeBox1000(b?.box_2d);
+        if (clean && b.finding_id != null) boxMap[Number(b.finding_id)] = clean;
+      }
+      for (const e of entries) {
+        if (boxMap[e.item.id]) {
+          e.item.box_2d = boxMap[e.item.id];
+          e.item.loc_method = "vision_ai";
+        }
+      }
+    } catch (err) {
+      logFn(`  [Note] Skipped vision box grounding on ${key}: ${err.message.slice(0, 70)}`);
+    }
+  }
+
+  const overlays = [];
+  for (const [secName, items] of Object.entries(sections)) {
+    if (secName === "Detected UI Controls & Functions" || !Array.isArray(items)) continue;
+    for (const item of items) {
+      if (!item.box_2d) continue;
+      const quotePreview = item.quote || item.new || item.artwork_quote || item.ui_sheet_detail || item.approved || "";
+      overlays.push({
+        id: item.id,
+        section: secName,
+        source: item.overlay_source,
+        page: item.overlay_page,
+        box_2d: item.box_2d,
+        loc_method: item.loc_method || "",
+        severity: String(item.severity || "medium").toLowerCase(),
+        category: String(item.category || item.type || "issue"),
+        quote: String(quotePreview).slice(0, 240),
+        issue: String(item.issue || item.why || ""),
+        suggestion: String(item.suggestion || "")
+      });
+    }
+  }
+  return overlays;
+}
+
+// =====================================================================
+// 5. Audit & Training Workflows
+// =====================================================================
+async function startAudit() {
+  if (!fileSlots.artwork) {
+    alert("Please drop a Design-Ready Artwork file (or click 'Load Built-In Sample Artwork + Manual + UI' to try a demo).");
+    return;
+  }
+  const btn = document.getElementById("runAuditBtn");
+  const con = document.getElementById("auditConsole");
+  const statusTx = document.getElementById("auditStatusText");
+  btn.disabled = true;
+  con.style.display = "block";
+  con.textContent = "";
+  document.getElementById("auditResultsArea").style.display = "none";
+
+  const log = msg => {
+    const ts = new Date().toLocaleTimeString();
+    con.textContent += `[${ts}] ${msg}\n`;
+    con.scrollTop = con.scrollHeight;
+    statusTx.textContent = msg;
+  };
+
+  try {
+    const lib = loadLibrary();
+    const rulesStr = JSON.stringify({
+      glossary: lib.glossary,
+      condensation_rules: lib.condensation_rules,
+      critical_invariants: lib.critical_invariants
+    }, null, 2);
+
+    const artName = fileSlots.artwork.name;
+    log(`Starting full design audit for: ${artName}`);
+
+    const artworkPages = await ingestFile(fileSlots.artwork, "artwork", true, log);
+    const artworkText = formatPagesForLlm(artworkPages);
+    const zoomPreviews = artworkPages.flatMap(p => p.zoomed_crops);
+    const pagesBySource = { artwork: artworkPages };
+    const sections = {};
+
+    log("Running artwork proofreading, house glossary & internal contradiction check...");
+    const proofRes = await askGemini(
+      PROOFREAD_PROMPT.replace("__RULES__", rulesStr).replace("__DOC__", artworkText.slice(0, 350000)),
+      [], true, log
+    );
+    sections["Artwork Proofreading & Contradictions"] = proofRes?.findings || [];
+
+    if (fileSlots.ref) {
+      log("Scanning approved reference artwork & judging redline changes...");
+      const refPages = await ingestFile(fileSlots.ref, "approved-ref", false, log);
+      const allDiffs = await diffAndJudge(artworkPages, refPages, rulesStr, log);
+      sections["Meaningful Changes vs Approved Artwork"] = allDiffs.filter(d => d.meaningful);
+    }
+
+    let manualText = "";
+    if (textSlots.manual || fileSlots.manual) {
+      log(textSlots.manual
+        ? `Using Google Doc base content ("${textSlots.manual.title}") to validate artwork specs, steps & warnings...`
+        : "Scanning source manual / smart guide & checking for contradictions...");
+      const manualPages = textSlots.manual
+        ? convertStructuredTextToPages(textSlots.manual, "manual")
+        : await ingestFile(fileSlots.manual, "manual", false, log);
+      manualText = formatPagesForLlm(manualPages);
+      const mRes = await askGemini(
+        MANUAL_CROSSCHECK_PROMPT
+          .replace("__RULES__", rulesStr)
+          .replace("__MANUAL__", manualText.slice(0, 250000))
+          .replace("__ARTWORK__", artworkText.slice(0, 250000)),
+        [], true, log
+      );
+      sections["Artwork vs Manual Discrepancies"] = mRes?.findings || [];
+    }
+
+    if (fileSlots.ui) {
+      log("Scanning UI spec sheet & verifying UI functions, labels, and states...");
+      const uiPages = await ingestFile(fileSlots.ui, "ui-sheet", true, log);
+      pagesBySource["ui-sheet"] = uiPages;
+      zoomPreviews.push(...uiPages.flatMap(p => p.zoomed_crops));
+      const targetDoc = manualText
+        ? `ARTWORK:\n${artworkText.slice(0, 180000)}\n\nMANUAL:\n${manualText.slice(0, 180000)}`
+        : artworkText.slice(0, 300000);
+      const uiRes = await askGemini(
+        UI_SHEET_PROMPT
+          .replace("__RULES__", rulesStr)
+          .replace("__UI_DOC__", formatPagesForLlm(uiPages).slice(0, 200000))
+          .replace("__TARGET_DOC__", targetDoc),
+        [], true, log
+      );
+      sections["UI Sheet Function & Label Discrepancies"] = uiRes?.findings || [];
+      sections["Detected UI Controls & Functions"] = uiRes?.ui_summary || [];
+    }
+
+    log("Mapping findings to 2D page bounding boxes...");
+    const overlays = await localizeAllFindings(sections, pagesBySource, log);
+
+    const pagePreviews = [];
+    for (const [srcName, plist] of Object.entries(pagesBySource)) {
+      for (const p of plist) {
+        if (p.preview_b64) {
+          pagePreviews.push({
+            source: srcName,
+            page: p.page,
+            preview_b64: p.preview_b64,
+            zoom_boxes: (p.zoomed_crops || []).map(z => ({
+              section: z.section,
+              reason: z.reason,
+              box_2d: z.box_2d,
+              transcribed_text: z.transcribed_text
+            }))
+          });
+        }
+      }
+    }
+
+    const reportObj = {
+      id: "rep_" + Date.now(),
+      title: `Audit Report: ${artName}`,
+      created_at: new Date().toLocaleString(),
+      sections,
+      overlays,
+      page_previews: pagePreviews,
+      zoom_previews: zoomPreviews
+    };
+
+    latestAuditResult = reportObj;
+    curOverlayPageIdx = 0;
+    selectedFindingId = null;
+    await idbPut("reports", reportObj);
+    loadSavedReports();
+
+    log("Audit complete!");
+    renderAuditResult(reportObj);
+  } catch (err) {
+    log(`ERROR: ${err.message}`);
+    alert(err.message);
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+const LEARN_PROMPT = `You are calibrating an artwork proofreading AI using an official SOURCE DOCUMENT (user manual / smart guide)
+and its ALREADY APPROVED DESIGN-READY ARTWORK.
+
+Analyze how the source document was transformed into the approved design-ready artwork and extract reusable house rules:
+1. glossary: Approved product terms, exact button/UI names, symbol conventions, unit formatting (e.g., °C, mAh, Hz).
+2. condensation_rules: Patterns showing how verbose manual steps are legitimately shortened in smart-guide artwork
+   (so future audits do NOT flag valid shortening as missing content).
+3. critical_invariants: Safety warnings, numerical specs (voltages, times, temperatures), and sequences preserved verbatim.
+
+EXISTING RULES (merge, deduplicate, and refine):
+__EXISTING__
+
+SOURCE DOCUMENT:
+__MANUAL__
+
+APPROVED DESIGN-READY ARTWORK:
+__APPROVED__
+
+Return JSON:
+{
+  "glossary": ["exact term or unit rule"],
+  "condensation_rules": ["rule explaining valid manual-to-artwork shortening"],
+  "critical_invariants": ["invariant pattern that must never change or be dropped"]
+}`;
+
+async function startLearn() {
+  if ((!fileSlots.learn_manual && !textSlots.learn_manual) || !fileSlots.learn_approved) {
+    alert("Please provide the Source User Manual/Smart Guide (via Google Doc link, paste, or file) AND the Approved Design-Ready Artwork.");
+    return;
+  }
+  const btn = document.getElementById("runLearnBtn");
+  const con = document.getElementById("learnConsole");
+  const statusTx = document.getElementById("learnStatusText");
+  btn.disabled = true;
+  con.style.display = "block";
+  con.textContent = "";
+
+  const log = msg => {
+    const ts = new Date().toLocaleTimeString();
+    con.textContent += `[${ts}] ${msg}\n`;
+    con.scrollTop = con.scrollHeight;
+    statusTx.textContent = msg;
+  };
+
+  try {
+    const lib = loadLibrary();
+    log("Step 1/3: Reading source manual / smart guide...");
+    const manualPages = textSlots.learn_manual
+      ? convertStructuredTextToPages(textSlots.learn_manual, "manual")
+      : await ingestFile(fileSlots.learn_manual, "manual", false, log);
+    log("Step 2/3: Scanning approved design-ready artwork...");
+    const approvedPages = await ingestFile(fileSlots.learn_approved, "approved", false, log);
+
+    log("Step 3/3: Extracting house glossary, smart-guide condensation rules & invariants...");
+    const existing = JSON.stringify({
+      glossary: lib.glossary,
+      condensation_rules: lib.condensation_rules,
+      critical_invariants: lib.critical_invariants
+    });
+    const learned = await askGemini(
+      LEARN_PROMPT
+        .replace("__EXISTING__", existing)
+        .replace("__MANUAL__", formatPagesForLlm(manualPages).slice(0, 250000))
+        .replace("__APPROVED__", formatPagesForLlm(approvedPages).slice(0, 250000)),
+      [], true, log
+    );
+
+    lib.glossary = learned?.glossary || lib.glossary;
+    lib.condensation_rules = learned?.condensation_rules || lib.condensation_rules;
+    lib.critical_invariants = learned?.critical_invariants || lib.critical_invariants;
+    lib.trained_pairs.push({
+      name: document.getElementById("pairNameInput").value.trim() || "Product Series",
+      manual: textSlots.learn_manual ? `Google Doc: ${textSlots.learn_manual.title}` : fileSlots.learn_manual.name,
+      approved: fileSlots.learn_approved.name,
+      trained_at: new Date().toLocaleString()
+    });
+    saveLibraryObj(lib);
+    renderLibraryUI();
+    log(`Training complete! Saved ${lib.glossary.length} glossary terms and ${lib.condensation_rules.length} condensation rules.`);
+  } catch (err) {
+    log(`ERROR: ${err.message}`);
+    alert(err.message);
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+// =====================================================================
+// 6. UI Rendering, Interactive Bounding Boxes & Standalone Exports
+// =====================================================================
+function renderAuditResult(res) {
+  document.getElementById("auditResultsArea").style.display = "block";
+  document.getElementById("resTitle").textContent = res.title;
+
+  let high = 0, med = 0, low = 0;
+  for (const [secName, items] of Object.entries(res.sections || {})) {
+    if (secName === "Detected UI Controls & Functions") continue;
+    for (const it of (items || [])) {
+      const s = String(it.severity || "").toLowerCase();
+      if (s === "high") high++;
+      else if (s === "medium") med++;
+      else low++;
+    }
+  }
+
+  const zooms = res.zoom_previews || [];
+  const overlays = res.overlays || [];
+  document.getElementById("kpiRow").innerHTML = `
+    <div class="kpi high"><div class="num">${high}</div><div class="lbl">High Severity Issues</div></div>
+    <div class="kpi med"><div class="num">${med}</div><div class="lbl">Medium Severity Issues</div></div>
+    <div class="kpi low"><div class="num">${low}</div><div class="lbl">Low Severity Notes</div></div>
+    <div class="kpi"><div class="num">${overlays.length}</div><div class="lbl">Mapped Page Overlays</div></div>
+    <div class="kpi"><div class="num">${zooms.length}</div><div class="lbl">5&times; Zoomed Crops</div></div>
+  `;
+
+  const vCard = document.getElementById("visualOverlayCard");
+  if ((res.page_previews || []).length) {
+    vCard.style.display = "block";
+    buildOverlayPageTabs();
+    renderOverlayStage();
+  } else {
+    vCard.style.display = "none";
+  }
+
+  renderTables(res);
+
+  const zCard = document.getElementById("zoomSectionCard");
+  const zGrid = document.getElementById("zoomGrid");
+  document.getElementById("zoomCount").textContent = zooms.length;
+  if (zooms.length) {
+    zCard.style.display = "block";
+    zGrid.innerHTML = zooms.map(z => `
+      <div class="zoom-card">
+        <strong>[${esc(z.source)}] Page ${z.page} · Crop ${z.section}</strong>
+        <div style="color:var(--muted);font-size:11.5px;">${esc(z.reason)}</div>
+        <img src="data:image/png;base64,${z.thumb_b64}" onclick="openLightbox(this.src)" alt="Zoomed crop">
+        <div><strong>Read:</strong> ${esc(z.transcribed_text || "(Visual graphic)")}</div>
+        ${z.visual_notes ? `<div style="margin-top:4px;color:#475569;"><strong>Visual:</strong> ${esc(z.visual_notes)}</div>` : ""}
+      </div>
+    `).join("");
+  } else {
+    zCard.style.display = "none";
+  }
+}
+
+function getFilteredOverlays() {
+  if (!latestAuditResult) return [];
+  return (latestAuditResult.overlays || []).filter(o =>
+    currentSevFilter === "all" ? true : o.severity === currentSevFilter
+  );
+}
+
+function buildOverlayPageTabs() {
+  if (!latestAuditResult) return;
+  const pages = latestAuditResult.page_previews || [];
+  const active = getFilteredOverlays();
+  document.getElementById("overlayPageTabs").innerHTML = pages.map((p, idx) => {
+    const cnt = active.filter(o => o.source === p.source && o.page === p.page).length;
+    return `<button class="ptab ${idx === curOverlayPageIdx ? "active" : ""}" onclick="selectOverlayPage(${idx})">` +
+           `${esc(p.source)} · Page ${p.page} (${cnt})</button>`;
+  }).join("");
+}
+
+function selectOverlayPage(idx) {
+  curOverlayPageIdx = idx;
+  buildOverlayPageTabs();
+  renderOverlayStage();
+}
+
+function applyStageScale() {
+  const val = document.getElementById("stageScaleSelect").value;
+  const img = document.querySelector("#overlayPageStage img");
+  if (img) {
+    img.style.width = val === "100%" ? "100%" : val;
+    img.style.maxWidth = val === "100%" ? "100%" : "none";
+  }
+}
+
+function renderOverlayStage() {
+  if (!latestAuditResult) return;
+  const p = (latestAuditResult.page_previews || [])[curOverlayPageIdx];
+  if (!p) return;
+
+  const stage = document.getElementById("overlayPageStage");
+  const showIssues = document.getElementById("chkShowIssues").checked;
+  const showZooms = document.getElementById("chkShowZooms").checked;
+
+  let html = `<img src="data:image/png;base64,${p.preview_b64}" alt="Page preview">`;
+
+  if (showZooms && p.zoom_boxes) {
+    for (const z of p.zoom_boxes) {
+      if (!z.box_2d) continue;
+      const [y0, x0, y1, x1] = z.box_2d;
+      html += `<div class="zbox" style="top:${y0/10}%;left:${x0/10}%;width:${Math.max(0.8,(x1-x0)/10)}%;height:${Math.max(0.8,(y1-y0)/10)}%"><span>Z${z.section}</span></div>`;
+    }
+  }
+
+  if (showIssues) {
+    const pageBoxes = getFilteredOverlays().filter(o => o.source === p.source && o.page === p.page);
+    for (const o of pageBoxes) {
+      const [y0, x0, y1, x1] = o.box_2d;
+      const sel = o.id === selectedFindingId ? "selected" : "";
+      html += `<div id="stage-bbox-${o.id}" class="bbox ${esc(o.severity)} ${sel}" ` +
+              `style="top:${y0/10}%;left:${x0/10}%;width:${Math.max(1.2,(x1-x0)/10)}%;height:${Math.max(1.2,(y1-y0)/10)}%" ` +
+              `onclick="inspectOverlayFinding(${o.id})" title="#${o.id} ${esc(o.category)}: ${esc(o.issue)}">` +
+              `<span class="bbox-pin">#${o.id}</span></div>`;
+    }
+  }
+
+  stage.innerHTML = html;
+  applyStageScale();
+}
+
+function inspectOverlayFinding(fid) {
+  selectedFindingId = fid;
+  const o = (latestAuditResult?.overlays || []).find(x => x.id === fid);
+  renderOverlayStage();
+  if (!o) return;
+  document.getElementById("overlayInspector").innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+      <span class="sev-tag ${esc(o.severity)}">#${o.id} · ${esc(o.severity)}</span>
+      <span style="font-size:11px;color:var(--muted);">${esc(o.source)} p.${o.page} (${esc(o.loc_method)})</span>
+    </div>
+    <div style="font-size:12px;color:#334155;margin-bottom:8px;">
+      <strong>Section:</strong> ${esc(o.section)}<br>
+      <strong>Category:</strong> ${esc(o.category)}
+    </div>
+    ${o.quote ? `<div style="background:#fff;border:1px solid #cbd5e1;padding:7px 9px;border-radius:6px;margin-bottom:8px;"><strong>Quote:</strong> ${esc(o.quote)}</div>` : ""}
+    <div style="margin-bottom:8px;"><strong>Issue:</strong> ${esc(o.issue)}</div>
+    ${o.suggestion ? `<div style="margin-bottom:10px;color:#166534;"><strong>Fix:</strong> ${esc(o.suggestion)}</div>` : ""}
+    <button class="loc-btn" onclick="jumpToTableRow(${o.id})">Jump to Table Row #${o.id}</button>
+  `;
+}
+
+function focusFindingOnStage(fid) {
+  if (!latestAuditResult) return;
+  const o = (latestAuditResult.overlays || []).find(x => x.id === fid);
+  if (!o) return;
+  const pIdx = (latestAuditResult.page_previews || []).findIndex(p => p.source === o.source && p.page === o.page);
+  if (pIdx >= 0) curOverlayPageIdx = pIdx;
+  document.getElementById("chkShowIssues").checked = true;
+  buildOverlayPageTabs();
+  inspectOverlayFinding(fid);
+  document.getElementById("visualOverlayCard").scrollIntoView({ behavior: "smooth", block: "start" });
+  setTimeout(() => {
+    const el = document.getElementById("stage-bbox-" + fid);
+    if (el) el.scrollIntoView({ behavior: "smooth", block: "center", inline: "center" });
+  }, 180);
+}
+
+function jumpToTableRow(fid) {
+  const row = document.getElementById("ui-finding-row-" + fid);
+  if (!row) return;
+  document.querySelectorAll("tr.flash-row").forEach(r => r.classList.remove("flash-row"));
+  row.classList.add("flash-row");
+  row.scrollIntoView({ behavior: "smooth", block: "center" });
+}
+
+function setSevFilter(sev, btn) {
+  currentSevFilter = sev;
+  document.querySelectorAll(".filter-bar .pill-btn").forEach(b => b.classList.remove("active"));
+  btn.classList.add("active");
+  if (latestAuditResult) {
+    renderTables(latestAuditResult);
+    buildOverlayPageTabs();
+    renderOverlayStage();
+  }
+}
+
+function renderTables(res) {
+  const container = document.getElementById("tablesContainer");
+  const hiddenCols = new Set(["box_2d", "overlay_source", "overlay_page", "loc_method"]);
+  let htmlOut = "";
+
+  for (const [secName, items] of Object.entries(res.sections || {})) {
+    const isSummary = secName === "Detected UI Controls & Functions";
+    const filtered = (items || []).filter(it => {
+      if (isSummary || currentSevFilter === "all") return true;
+      return String(it.severity || "").toLowerCase() === currentSevFilter;
+    });
+
+    htmlOut += `<h3 style="font-size:15.5px;margin:18px 0 8px;">${esc(secName)} (${filtered.length})</h3>`;
+    if (!filtered.length) {
+      htmlOut += `<p style="font-size:13px;color:var(--muted);margin-bottom:18px;">No matching items in this section.</p>`;
+      continue;
+    }
+    const keys = [...new Set(filtered.flatMap(it => Object.keys(it)))].filter(k => !hiddenCols.has(k));
+    const hasLoc = filtered.some(it => Array.isArray(it.box_2d));
+
+    htmlOut += `<table><thead><tr>${keys.map(k => `<th>${esc(k)}</th>`).join("")}${hasLoc ? "<th>Visual Overlay</th>" : ""}</tr></thead><tbody>`;
+    for (const it of filtered) {
+      const sev = String(it.severity || "").toLowerCase();
+      const fid = it.id ? ` id="ui-finding-row-${it.id}"` : "";
+      let rowCells = keys.map(k => {
+        const val = it[k] == null ? "" : (Array.isArray(it[k]) ? it[k].join(", ") : String(it[k]));
+        if (k === "severity" && val) return `<td><span class="sev-tag ${esc(sev)}">${esc(val)}</span></td>`;
+        if (k === "id" && val) return `<td><strong>#${esc(val)}</strong></td>`;
+        return `<td>${esc(val)}</td>`;
+      }).join("");
+
+      if (hasLoc) {
+        if (Array.isArray(it.box_2d) && it.id) {
+          rowCells += `<td><button class="loc-btn" onclick="focusFindingOnStage(${Number(it.id)})">Locate #${Number(it.id)} (${esc(it.overlay_source || "artwork")} p.${Number(it.overlay_page || 1)})</button></td>`;
+        } else {
+          rowCells += `<td style="color:#94a3b8;">—</td>`;
+        }
+      }
+      htmlOut += `<tr class="sev-${esc(sev)}"${fid}>${rowCells}</tr>`;
+    }
+    htmlOut += `</tbody></table>`;
+  }
+  container.innerHTML = htmlOut;
+}
+
+function downloadBlob(filename, content, mime) {
+  const blob = new Blob([content], { type: mime });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  a.click();
+}
+
+function exportJsonReport() {
+  if (!latestAuditResult) return;
+  const clean = {
+    title: latestAuditResult.title,
+    created_at: latestAuditResult.created_at,
+    sections: latestAuditResult.sections,
+    overlays: latestAuditResult.overlays
+  };
+  downloadBlob(`audit_report_${Date.now()}.json`, JSON.stringify(clean, null, 2), "application/json");
+}
+
+function exportStandaloneHtmlReport() {
+  if (!latestAuditResult) return;
+  const res = latestAuditResult;
+  const embedded = JSON.stringify({ pages: res.page_previews || [], overlays: res.overlays || [] }).replace(/<\//g, "<\\/");
+  const hiddenCols = new Set(["box_2d", "overlay_source", "overlay_page", "loc_method"]);
+
+  let tablesHtml = "";
+  for (const [secName, items] of Object.entries(res.sections || {})) {
+    tablesHtml += `<h2>${esc(secName)} (${(items || []).length})</h2>`;
+    if (!items || !items.length) { tablesHtml += `<p>No issues detected.</p>`; continue; }
+    const keys = [...new Set(items.flatMap(it => Object.keys(it)))].filter(k => !hiddenCols.has(k));
+    tablesHtml += `<table><tr>${keys.map(k => `<th>${esc(k)}</th>`).join("")}</tr>`;
+    for (const it of items) {
+      const sev = esc(String(it.severity || "").toLowerCase());
+      tablesHtml += `<tr class="${sev}">` + keys.map(k => `<td>${esc(it[k] ?? "")}</td>`).join("") + `</tr>`;
+    }
+    tablesHtml += `</table>`;
+  }
+
+  const outHtml = `<!doctype html><meta charset="utf-8"><title>${esc(res.title)}</title>
+  <style>
+    body{font-family:system-ui,sans-serif;margin:2em;color:#0f172a;background:#f8fafc}
+    .card{background:#fff;border:1px solid #cbd5e1;border-radius:10px;padding:18px;margin-bottom:20px}
+    table{border-collapse:collapse;width:100%;margin-bottom:1.5em}
+    th,td{border:1px solid #cbd5e1;padding:8px;font-size:12.5px;text-align:left;vertical-align:top}
+    th{background:#f1f5f9}tr.high td{background:#fef2f2}tr.medium td{background:#fffbeb}
+    .stage{position:relative;display:inline-block;line-height:0}
+    .stage img{max-width:100%;height:auto;display:block}
+    .bbox{position:absolute;border:2px solid #dc2626;background:rgba(239,68,68,.15)}
+    .bbox.medium{border-color:#d97706;background:rgba(245,158,11,.15)}
+    .bbox span{position:absolute;top:-18px;left:-2px;background:#dc2626;color:#fff;font-size:10px;font-weight:700;padding:1px 4px;border-radius:3px}
+  </style>
+  <h1>${esc(res.title)}</h1>
+  <div class="card" id="pagesBox"></div>
+  <div class="card">${tablesHtml}</div>
+  <script>
+    const D = ${embedded};
+    document.getElementById('pagesBox').innerHTML = D.pages.map(p => {
+      const boxes = D.overlays.filter(o => o.source === p.source && o.page === p.page).map(o => {
+        const [y0,x0,y1,x1] = o.box_2d;
+        return '<div class="bbox '+o.severity+'" style="top:'+(y0/10)+'%;left:'+(x0/10)+'%;width:'+Math.max(1.2,(x1-x0)/10)+'%;height:'+Math.max(1.2,(y1-y0)/10)+'%" title="#'+o.id+': '+o.issue.replace(/"/g,'&quot;')+'"><span>#'+o.id+'</span></div>';
+      }).join('');
+      return '<h3>'+p.source+' · Page '+p.page+'</h3><div class="stage"><img src="data:image/png;base64,'+p.preview_b64+'">'+boxes+'</div>';
+    }).join('<hr style="margin:24px 0">');
+  <\/script>`;
+  downloadBlob(`annotated_report_${Date.now()}.html`, outHtml, "text/html");
+}
+
+// =====================================================================
+// 7. Built-In Sample Demo Suite (1-Click Test Without External PDFs)
+// =====================================================================
+async function canvasToFile(canvas, filename) {
+  const blob = await new Promise(r => canvas.toBlob(r, "image/png"));
+  return new File([blob], filename, { type: "image/png" });
+}
+
+async function loadBuiltInDemoSuite() {
+  // 1. Design-Ready Artwork (with 1800W vs 1500W contradiction, orphaned #4 callout, and tiny fine-print typos)
+  const cArt = document.createElement("canvas");
+  cArt.width = 1200; cArt.height = 1550;
+  let ctx = cArt.getContext("2d");
+  ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, 1200, 1550);
+  ctx.strokeStyle = "#0f172a"; ctx.lineWidth = 4; ctx.strokeRect(30, 30, 1140, 1490);
+
+  ctx.fillStyle = "#0f172a"; ctx.font = "bold 40px sans-serif";
+  ctx.fillText("AERO-KETTLE PRO X1 — SMART QUICK GUIDE", 70, 105);
+  ctx.font = "22px sans-serif"; ctx.fillStyle = "#334155";
+  ctx.fillText("Model: AKP-X1   |   Rated Power: 1800W   |   Capacity: 1.7 Liters", 70, 150);
+
+  // Product Diagram Box with Callouts #1, #2, #3, and orphaned #4
+  ctx.strokeStyle = "#64748b"; ctx.lineWidth = 2; ctx.strokeRect(70, 190, 1060, 410);
+  ctx.fillStyle = "#e2e8f0"; ctx.fillRect(430, 240, 260, 300);
+  ctx.strokeStyle = "#0f172a"; ctx.strokeRect(430, 240, 260, 300);
+  ctx.fillStyle = "#0f172a"; ctx.font = "bold 20px sans-serif";
+  ctx.fillText("KETTLE DIAGRAM", 475, 395);
+
+  const drawCallout = (num, cx, cy, tx, ty) => {
+    ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(tx, ty); ctx.strokeStyle = "#dc2626"; ctx.lineWidth = 2.5; ctx.stroke();
+    ctx.beginPath(); ctx.arc(cx, cy, 18, 0, Math.PI * 2); ctx.fillStyle = "#dc2626"; ctx.fill();
+    ctx.fillStyle = "#fff"; ctx.font = "bold 18px sans-serif"; ctx.fillText(String(num), cx - 6, cy + 6);
+  };
+  drawCallout(1, 320, 260, 430, 260);
+  drawCallout(2, 320, 360, 430, 360);
+  drawCallout(3, 800, 320, 690, 320);
+  drawCallout(4, 800, 490, 690, 490); // #4 is missing from legend below!
+
+  ctx.fillStyle = "#0f172a"; ctx.font = "bold 24px sans-serif";
+  ctx.fillText("PARTS LEGEND:", 70, 650);
+  ctx.font = "21px sans-serif";
+  ctx.fillText("1. Cool-Touch Lid Release     2. Water Level Window     3. Ergonomic Handle", 70, 688);
+  // Notice #4 is completely omitted in legend!
+
+  ctx.font = "bold 25px sans-serif";
+  ctx.fillText("OPERATING INSTRUCTIONS & CONTROLS:", 70, 760);
+  ctx.font = "21px sans-serif";
+  ctx.fillText("• Press POWER once to start Rapid Boil (100°C).", 70, 805);
+  ctx.fillText("• Press KEEP WARM button to maintain 85°C for up to 30 minutes.", 70, 845);
+  ctx.fillText("• Hold POWER button for 3 seconds to enter Factory Reset mode.", 70, 885);
+  ctx.fillText("• Ensure power outlet supports the 1500W heating element before use.", 70, 925); // Contradicts 1800W header!
+
+  // Tiny dense regulatory section at bottom (requires 5x Zoom-Read, contains intentional typos 'imerse' and 'liqiud')
+  ctx.strokeStyle = "#94a3b8"; ctx.lineWidth = 1; ctx.strokeRect(70, 1340, 1060, 135);
+  ctx.fillStyle = "#475569"; ctx.font = "11px sans-serif";
+  ctx.fillText("REGULATORY & SAFETY FINE PRINT (5pt PRINT BLOCK): AC 220-240V~ 50/60Hz, 1500W Max. WARNING: Never imerse base in water or any other liqiud.", 84, 1368);
+  ctx.fillText("Do not operate if cord is damaged. Hold POWER for 5 seconds to reset filter timer. Complies with IEC 60335-2-15. Artwork Rev 2.4-DRAFT.", 84, 1390);
+
+  // 2. Source User Manual
+  const cMan = document.createElement("canvas");
+  cMan.width = 1000; cMan.height = 1100;
+  ctx = cMan.getContext("2d");
+  ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, 1000, 1100);
+  ctx.fillStyle = "#0f172a"; ctx.font = "bold 32px sans-serif";
+  ctx.fillText("AERO-KETTLE PRO X1 — OFFICIAL USER MANUAL", 60, 80);
+  ctx.font = "20px sans-serif";
+  const manLines = [
+    "Technical Specifications:",
+    "• Model: AKP-X1",
+    "• Rated Input: AC 220-240V~, 50/60Hz, 1800W",
+    "• Capacity: 1.7 Liters max / 0.5 Liters min",
+    "",
+    "Parts Identification:",
+    "1. Cool-Touch Lid Release",
+    "2. Water Level Window",
+    "3. Ergonomic Handle",
+    "4. 360° Swivel Power Base",
+    "",
+    "Controls & Safety:",
+    "• Factory Reset: Press and hold POWER for 5 seconds until LED flashes.",
+    "• Keep Warm Mode: Maintains water at 80°C for 60 minutes.",
+    "• WARNING: Never immerse kettle base in water or any liquid."
+  ];
+  manLines.forEach((ln, idx) => ctx.fillText(ln, 60, 145 + idx * 42));
+
+  // 3. Updated UI Spec Sheet
+  const cUi = document.createElement("canvas");
+  cUi.width = 1050; cUi.height = 780;
+  ctx = cUi.getContext("2d");
+  ctx.fillStyle = "#0f172a"; ctx.fillRect(0, 0, 1050, 780);
+  ctx.fillStyle = "#f8fafc"; ctx.font = "bold 30px sans-serif";
+  ctx.fillText("UI SPEC SHEET v3.1 — TOUCH PANEL & FIRMWARE FUNCTIONS", 55, 70);
+  ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 2; ctx.strokeRect(55, 110, 940, 600);
+  ctx.font = "22px sans-serif"; ctx.fillStyle = "#e2e8f0";
+  const uiLines = [
+    "[Touch Button 1]  POWER: Single tap = Rapid Boil (100°C). Hold 5s = Factory Reset.",
+    "[Touch Button 2]  TEMP HOLD (renamed from Keep Warm): Holds 80°C for 60 min.",
+    "[Touch Button 3]  ECO BOIL (NEW button on UI): Heats to 85°C low-noise mode.",
+    "[LED Ring Status] Solid Red = Heating | Pulsing Blue = Temp Hold Active."
+  ];
+  uiLines.forEach((ln, idx) => ctx.fillText(ln, 85, 190 + idx * 95));
+
+  const artFile = await canvasToFile(cArt, "Demo_Kettle_Artwork_Draft.png");
+  const manFile = await canvasToFile(cMan, "Demo_Kettle_Official_Manual.png");
+  const uiFile  = await canvasToFile(cUi,  "Demo_Kettle_UI_Sheet_v3.png");
+
+  assignSlotFile("artwork", artFile);
+  assignSlotFile("manual", manFile);
+  assignSlotFile("ui", uiFile);
+  clearSlot("ref");
+
+  document.getElementById("auditStatusText").textContent =
+    "Loaded Built-In Sample Artwork, Manual & UI Sheet! Click 'Run Full Design, Manual & UI Audit' to test.";
+}
+
+// =====================================================================
+// 8. Knowledge Base, Dropzones & Initialization
+// =====================================================================
+function loadLibrary() {
+  try {
+    const raw = JSON.parse(localStorage.getItem("ap_knowledge_base") || "{}");
+    return {
+      trained_pairs: raw.trained_pairs || [],
+      glossary: raw.glossary || [],
+      condensation_rules: raw.condensation_rules || [],
+      critical_invariants: raw.critical_invariants || []
+    };
+  } catch (_) {
+    return { trained_pairs: [], glossary: [], condensation_rules: [], critical_invariants: [] };
+  }
+}
+
+function saveLibraryObj(lib) {
+  localStorage.setItem("ap_knowledge_base", JSON.stringify(lib));
+  updateRuleCountBadge(lib);
+}
+
+function updateRuleCountBadge(lib) {
+  const total = (lib.glossary?.length || 0) + (lib.condensation_rules?.length || 0) + (lib.critical_invariants?.length || 0);
+  document.getElementById("ruleCountBadge").textContent = total;
+}
+
+function renderLibraryUI() {
+  const lib = loadLibrary();
+  updateRuleCountBadge(lib);
+  document.getElementById("libGlossary").value = lib.glossary.join("\n");
+  document.getElementById("libCondensation").value = lib.condensation_rules.join("\n");
+  document.getElementById("libInvariants").value = lib.critical_invariants.join("\n");
+
+  const pairs = lib.trained_pairs || [];
+  document.getElementById("trainedCount").textContent = pairs.length;
+  document.getElementById("trainedPairsList").innerHTML = pairs.length
+    ? `<table><thead><tr><th>Series</th><th>Manual</th><th>Approved Artwork</th><th>Date</th></tr></thead><tbody>` +
+      pairs.map(p => `<tr><td>${esc(p.name)}</td><td>${esc(p.manual)}</td><td>${esc(p.approved)}</td><td>${esc(p.trained_at || "")}</td></tr>`).join("") +
+      `</tbody></table>`
+    : "No historical pairs trained yet. Use Tab 2 to train from approved pairs or add rules directly above.";
+}
+
+function saveLibraryFromBoxes() {
+  const lib = loadLibrary();
+  const split = id => document.getElementById(id).value.split("\n").map(s => s.trim()).filter(Boolean);
+  lib.glossary = split("libGlossary");
+  lib.condensation_rules = split("libCondensation");
+  lib.critical_invariants = split("libInvariants");
+  saveLibraryObj(lib);
+  alert("Knowledge Base saved in Chrome!");
+}
+
+function exportLibraryJson() {
+  downloadBlob("knowledge_base.json", JSON.stringify(loadLibrary(), null, 2), "application/json");
+}
+
+function importLibraryJson(input) {
+  const f = input.files?.[0];
+  if (!f) return;
+  const fr = new FileReader();
+  fr.onload = () => {
+    try {
+      const data = JSON.parse(fr.result);
+      saveLibraryObj({
+        trained_pairs: data.trained_pairs || [],
+        glossary: data.glossary || [],
+        condensation_rules: data.condensation_rules || [],
+        critical_invariants: data.critical_invariants || []
+      });
+      renderLibraryUI();
+      alert("Imported Knowledge Base successfully!");
+    } catch (e) { alert("Invalid JSON file: " + e.message); }
+  };
+  fr.readAsText(f);
+  input.value = "";
+}
+
+async function loadSavedReports() {
+  const list = (await idbGetAll("reports")).sort((a, b) => String(b.id).localeCompare(String(a.id)));
+  const box = document.getElementById("savedReportsBox");
+  if (!list.length) {
+    box.innerHTML = `<p style="font-size:13px;color:var(--muted);">No saved reports in Chrome yet.</p>`;
+    return;
+  }
+  box.innerHTML = `<table><thead><tr><th>Report</th><th>Created</th><th>Overlays</th><th>Action</th></tr></thead><tbody>` +
+    list.map(r => `<tr>
+      <td><strong>${esc(r.title)}</strong></td>
+      <td>${esc(r.created_at)}</td>
+      <td>${(r.overlays || []).length}</td>
+      <td><button class="btn secondary" style="padding:5px 12px;font-size:12px" onclick="openSavedReport('${esc(r.id)}')">Load in Studio</button></td>
+    </tr>`).join("") + `</tbody></table>`;
+}
+
+async function openSavedReport(id) {
+  const rep = await idbGet("reports", id);
+  if (!rep) return;
+  latestAuditResult = rep;
+  curOverlayPageIdx = 0;
+  selectedFindingId = null;
+  switchTab("audit", document.querySelector("nav.tabs button"));
+  renderAuditResult(rep);
+}
+
+async function refreshCacheBadge() {
+  document.getElementById("cacheCountSpan").textContent = await idbCount("cache");
+}
+
+async function clearVisionCache() {
+  await idbClear("cache");
+  refreshCacheBadge();
+  alert("Cleared cached Gemini responses.");
+}
+
+async function clearReportHistory() {
+  await idbClear("reports");
+  loadSavedReports();
+}
+
+function setupDropzones() {
+  document.querySelectorAll(".dropzone").forEach(dz => {
+    const slot = dz.dataset.slot;
+    const input = dz.querySelector("input[type=file]");
+    dz.addEventListener("click", e => { if (e.target.tagName !== "BUTTON") input.click(); });
+    dz.addEventListener("dragover", e => { e.preventDefault(); dz.classList.add("dragover"); });
+    dz.addEventListener("dragleave", () => dz.classList.remove("dragover"));
+    dz.addEventListener("drop", e => {
+      e.preventDefault();
+      dz.classList.remove("dragover");
+      if (e.dataTransfer.files.length) assignSlotFile(slot, e.dataTransfer.files[0]);
+    });
+    input.addEventListener("change", () => {
+      if (input.files.length) assignSlotFile(slot, input.files[0]);
+    });
+  });
+}
+
+function assignSlotFile(slot, file) {
+  delete textSlots[slot];
+  fileSlots[slot] = file;
+  const dz = document.querySelector(`.dropzone[data-slot="${slot}"]`);
+  dz.classList.add("has-file");
+  dz.querySelector(".slot-chip").innerHTML =
+    `<span class="file-chip">${esc(file.name)} <button type="button" title="Remove" onclick="clearSlot('${slot}')">&times;</button></span>`;
+}
+
+function clearSlot(slot) {
+  delete fileSlots[slot];
+  delete textSlots[slot];
+  const dz = document.querySelector(`.dropzone[data-slot="${slot}"]`);
+  if (!dz) return;
+  dz.classList.remove("has-file");
+  dz.querySelector(".slot-chip").innerHTML = "";
+  dz.querySelector("input[type=file]").value = "";
+}
+
+function switchTab(name, btn) {
+  document.querySelectorAll(".tab-pane").forEach(p => p.classList.remove("active"));
+  document.querySelectorAll("nav.tabs button").forEach(b => b.classList.remove("active"));
+  document.getElementById("tab-" + name).classList.add("active");
+  if (btn) btn.classList.add("active");
+  if (name === "library") renderLibraryUI();
+  if (name === "history") { loadSavedReports(); refreshCacheBadge(); }
+}
+
+function persistKey() {
+  localStorage.setItem("ap_gemini_key", document.getElementById("apiKeyInput").value.trim());
+}
+
+function toggleKeyVis() {
+  const inp = document.getElementById("apiKeyInput");
+  const btn = inp.nextElementSibling;
+  if (inp.type === "password") { inp.type = "text"; btn.textContent = "Hide"; }
+  else { inp.type = "password"; btn.textContent = "Show"; }
+}
+
+function openLightbox(src) {
+  document.getElementById("lightboxImg").src = src;
+  document.getElementById("lightbox").style.display = "flex";
+}
+
+function esc(s) {
+  return String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+
+// Boot
+(function initApp() {
+  setupDropzones();
+  const savedKey = localStorage.getItem("ap_gemini_key") || "";
+  if (savedKey) document.getElementById("apiKeyInput").value = savedKey;
+  const savedModel = localStorage.getItem("ap_model");
+  if (savedModel) document.getElementById("modelSelect").value = savedModel;
+  renderLibraryUI();
+  loadSavedReports();
+  refreshCacheBadge();
+})();
+</script>
+</body>
+</html>
